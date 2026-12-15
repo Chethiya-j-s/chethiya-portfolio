@@ -37,6 +37,9 @@
   <div class="blob blob-1"></div>
   <div class="blob blob-3"></div>
 
+  <!-- Floating Liquid Glass Social Media Dock -->
+<div id="floating-social-dock" class="hidden fixed left-6 xl:left-12 top-1/2 -translate-y-1/2 z-40 glass-pill rounded-full p-2.5 hidden lg:flex flex-col items-center gap-3 border border-white/15 shadow-[0_10px_35px_rgba(0,0,0,0.45)]"></div>
+
   <!-- Admin Status Bar -->
   <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 border border-cyan-400/40">
     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -72,6 +75,9 @@
         + Add Project / Certificate
       </button>
     </header>
+
+    <!-- Mobile-Only Social Links Pill -->
+<div id="mobile-social-dock" class="lg:hidden glass-pill rounded-full px-3.5 py-2 inline-flex items-center gap-3 border border-white/15 shadow-[0_8px_25px_rgba(0,0,0,0.4)] mt-4"></div>
 
     <!-- Filter Pills -->
     <div class="flex flex-wrap items-center gap-2.5 mb-8 reveal">
@@ -143,6 +149,7 @@
 
   <script src="js/main.js"></script>
   <script>
+    loadProfileData();
     loadPortfolioItems('academics-grid', 'Projects,Certificates', 50);
     function filterAcademics(cat, btn) {
       document.querySelectorAll('.filter-btn').forEach(b => {
