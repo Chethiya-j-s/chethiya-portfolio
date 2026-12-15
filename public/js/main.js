@@ -170,16 +170,18 @@ function closeProfileEditor() {
   modal.classList.remove('flex');
 }
 
-async function uploadImageToR2(file) {
+async function uploadImageToR2(file, folder = 'general') {
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('folder', folder);
+
   const res = await fetch('/api/upload', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${getAdminToken()}` },
     body: formData
   });
-  if (!res.ok) throw new Error('Image upload failed');
   const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
   return data.url;
 }
 
@@ -189,7 +191,7 @@ async function uploadProfileAvatar(event) {
   const avatarImg = document.getElementById('hero-avatar');
   try {
     avatarImg.style.opacity = '0.5';
-    const imageUrl = await uploadImageToR2(file);
+    const imageUrl = await uploadImageToR2(file, 'profile');
     avatarImg.src = imageUrl;
 
     // දැනට screen එකේ තියෙන default texts ටිකත් එක්කම save කරනවා
@@ -240,7 +242,7 @@ async function saveProfileChanges(e) {
     const cvFile = document.getElementById('edit-cv-file').files[0];
     if (cvFile) {
       btn.textContent = 'Uploading CV...';
-      cvUrl = await uploadImageToR2(cvFile);
+      cvUrl = await uploadImageToR2(cvFile, 'cv');
     }
 
     const payload = {
@@ -393,7 +395,8 @@ async function savePortfolioItem(e) {
     let imageUrl = document.getElementById('item-image-url').value;
     const fileInput = document.getElementById('item-image-file');
     if (fileInput.files && fileInput.files[0]) {
-      imageUrl = await uploadImageToR2(fileInput.files[0]);
+      const categoryFolder = document.getElementById('item-category').value.toLowerCase();
+      imageUrl = await uploadImageToR2(fileInput.files[0], categoryFolder);
     }
 
     const payload = {

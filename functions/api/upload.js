@@ -12,6 +12,12 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: 'No file provided' }, { status: 400 });
     }
 
+    // Frontend එකෙන් එවන sub-folder එක ගන්නවා (උදා: 'profile', 'certificates', 'sports')
+    const subFolder = (formData.get('folder') || 'general')
+      .toString()
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, '');
+
     const cloudName = env.CLOUDINARY_CLOUD_NAME;
     const apiKey = env.CLOUDINARY_API_KEY;
     const apiSecret = env.CLOUDINARY_API_SECRET;
@@ -20,9 +26,8 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: 'Cloudinary credentials missing in Cloudflare settings.' }, { status: 500 });
     }
 
-    // Generate SHA-1 signature for signed Cloudinary upload
     const timestamp = Math.floor(Date.now() / 1000).toString();
-    const folder = 'chethiya-portfolio';
+    const folder = `chethiya-portfolio/${subFolder}`;
     const strToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
     const msgBuffer = new TextEncoder().encode(strToSign);
     const hashBuffer = await crypto.subtle.digest('SHA-1', msgBuffer);
