@@ -113,17 +113,23 @@
         </div>
       </div>
 
-      <!-- Profile Photo Frame (Admin Mode එකේදී click කරලා photo change කළ හැක) -->
-      <div class="relative shrink-0 group">
-        <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-full p-1.5 liquid-glass relative overflow-hidden">
-          <img id="hero-avatar" src="https://ui-avatars.com/api/?name=Chethiya+Senarathna&background=0f172a&color=38bdf8&size=256" alt="Profile Photo" class="w-full h-full object-cover rounded-full" />
-          
-          <!-- Admin Photo Upload Overlay -->
-          <label for="avatar-upload-input" class="admin-only hidden absolute inset-0 bg-black/65 backdrop-blur-sm flex-col items-center justify-center text-xs text-white font-medium cursor-pointer rounded-full opacity-90 hover:opacity-100 transition">
-            <span>📷 Change Photo</span>
-          </label>
-          <input type="file" id="avatar-upload-input" accept="image/*" class="hidden" onchange="uploadProfileAvatar(event)" />
+      <!-- Profile Photo + Mobile Social Dock Row -->
+      <div class="w-full md:w-auto flex items-center justify-between md:justify-end gap-5 shrink-0">
+        <!-- Profile Photo Frame -->
+        <div class="relative shrink-0 group">
+          <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-full p-1.5 liquid-glass relative overflow-hidden">
+            <img id="hero-avatar" src="https://ui-avatars.com/api/?name=Chethiya+Senarathna&background=0f172a&color=38bdf8&size=256" alt="Profile Photo" class="w-full h-full object-cover rounded-full" />
+            
+            <!-- Admin Photo Upload Overlay -->
+            <label for="avatar-upload-input" class="admin-only hidden absolute inset-0 bg-black/65 backdrop-blur-sm flex-col items-center justify-center text-xs text-white font-medium cursor-pointer rounded-full opacity-90 hover:opacity-100 transition">
+              <span>📷 Change Photo</span>
+            </label>
+            <input type="file" id="avatar-upload-input" accept="image/*" class="hidden" onchange="uploadProfileAvatar(event)" />
+          </div>
         </div>
+
+        <!-- Mobile-Only Social Links Pill (Profile Photo එකට දකුණු පැත්තේ) -->
+        <div id="mobile-social-dock" class="lg:hidden glass-pill rounded-full p-2 flex flex-col items-center gap-2.5 border border-white/15 shadow-[0_8px_25px_rgba(0,0,0,0.4)]"></div>
       </div>
     </section>
 

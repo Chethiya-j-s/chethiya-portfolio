@@ -201,28 +201,44 @@ function getSocialPlatformIcon(label = '', url = '') {
 }
 
 function renderFloatingSocialDock() {
-  const dock = document.getElementById('floating-social-dock');
-  if (!dock) return;
-
+  const desktopDock = document.getElementById('floating-social-dock');
+  const mobileDock = document.getElementById('mobile-social-dock');
   const { links } = getBentoData();
+
   if (!links || links.length === 0) {
-    dock.classList.add('lg:hidden');
+    if (desktopDock) desktopDock.classList.add('lg:hidden');
+    if (mobileDock) mobileDock.classList.add('hidden');
     return;
   }
 
-  dock.classList.remove('lg:hidden');
-  dock.innerHTML = links.map(l => {
-    const icon = getSocialPlatformIcon(l.label, l.url);
-    return `
-      <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
-         class="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200 relative group">
-        ${icon.svg}
-        <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-12 px-2.5 py-1 rounded-lg bg-slate-900/95 border border-white/15 text-[11px] font-medium text-white whitespace-nowrap shadow-lg">
-          ${l.label} ↗
-        </span>
-      </a>
-    `;
-  }).join('');
+  if (desktopDock) {
+    desktopDock.classList.remove('lg:hidden');
+    desktopDock.innerHTML = links.map(l => {
+      const icon = getSocialPlatformIcon(l.label, l.url);
+      return `
+        <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
+           class="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200 relative group">
+          ${icon.svg}
+          <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-12 px-2.5 py-1 rounded-lg bg-slate-900/95 border border-white/15 text-[11px] font-medium text-white whitespace-nowrap shadow-lg">
+            ${l.label} ↗
+          </span>
+        </a>
+      `;
+    }).join('');
+  }
+
+  if (mobileDock) {
+    mobileDock.classList.remove('hidden');
+    mobileDock.innerHTML = links.map(l => {
+      const icon = getSocialPlatformIcon(l.label, l.url);
+      return `
+        <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
+           class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200">
+          ${icon.svg}
+        </a>
+      `;
+    }).join('');
+  }
 }
 
 function renderPerspectivesBento() {
