@@ -1,0 +1,983 @@
+let loadedItems = [];
+let currentPostId = null;
+let currentProfile = {};
+let activeContainerId = 'highlights-grid';
+let activeCategoryFilter = 'all';
+let activeLimit = 6;
+
+const defaultPerspectives = [
+  {
+    badge: 'Engineering & Tech',
+    title: 'Academics & Projects',
+    desc: 'Embedded systems, NILM smart energy monitoring, Python/C++ builds, and academic milestones at UoM ENTC.',
+    link: 'academics.html',
+    color: 'blue'
+  },
+  {
+    badge: 'Athletics',
+    title: 'Volleyball',
+    desc: 'University indoor & beach volleyball journey, tournament highlights, and court moments.',
+    link: 'sports.html',
+    color: 'amber'
+  },
+  {
+    badge: 'Arts & Community',
+    title: 'Music, Stage & Volunteering',
+    desc: 'Vocal covers, live audio mixing, stage drama, and community teaching initiatives.',
+    link: 'creative.html',
+    color: 'purple'
+  }
+];
+
+const colorStyles = {
+  blue:    { badge: 'bg-blue-500/20 text-blue-300 border-blue-400/20', grad: 'from-blue-500/10 to-cyan-500/5' },
+  amber:   { badge: 'bg-amber-500/20 text-amber-300 border-amber-400/20', grad: 'from-amber-500/10 to-orange-500/5' },
+  purple:  { badge: 'bg-purple-500/20 text-purple-300 border-purple-400/20', grad: 'from-purple-500/10 to-pink-500/5' },
+  emerald: { badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/20', grad: 'from-emerald-500/10 to-teal-500/5' },
+  rose:    { badge: 'bg-rose-500/20 text-rose-300 border-rose-400/20', grad: 'from-rose-500/10 to-red-500/5' }
+};
+
+// ================= ADMIN AUTH & IN-PLACE MODE =================
+
+function getAdminToken() {
+  return localStorage.getItem('cs_admin_token');
+}
+
+function checkAdminState() {
+  const token = getAdminToken();
+  const toolbar = document.getElementById('admin-toolbar');
+  if (token) {
+    document.body.classList.add('admin-active');
+    if (toolbar) toolbar.classList.remove('hidden');
+  } else {
+    document.body.classList.remove('admin-active');
+    if (toolbar) toolbar.classList.add('hidden');
+  }
+}
+
+function openAdminLogin() {
+  const modal = document.getElementById('admin-login-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  document.getElementById('admin-password-input').focus();
+}
+
+function closeAdminLogin() {
+  const modal = document.getElementById('admin-login-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  if (window.location.search.includes('admin')) {
+    history.replaceState({}, '', window.location.pathname);
+  }
+}
+
+async function submitAdminLogin(e) {
+  e.preventDefault();
+  const password = document.getElementById('admin-password-input').value;
+  const errEl = document.getElementById('admin-login-error');
+  errEl.classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Invalid password');
+
+    localStorage.setItem('cs_admin_token', data.token);
+    closeAdminLogin();
+    checkAdminState();
+    loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+function adminLogout() {
+  localStorage.removeItem('cs_admin_token');
+  checkAdminState();
+  loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
+    e.preventDefault();
+    openAdminLogin();
+  }
+});
+
+// ================= DYNAMIC PERSPECTIVES, STATS & LINKS =================
+
+function getBentoData() {
+  let boxes = defaultPerspectives;
+  let stats = [
+    { val: currentProfile.stat1_val || '4.00', lbl: currentProfile.stat1_lbl || 'Sem 1 GPA' },
+    { val: currentProfile.stat2_val || 'ENTC', lbl: currentProfile.stat2_lbl || "UoM '25" },
+    { val: currentProfile.stat3_val || '24',   lbl: currentProfile.stat3_lbl || 'A/L Island Rank' }
+  ];
+  let links = [
+    { label: 'GitHub', url: currentProfile.github || 'https://github.com/Chethiya-j-s' },
+    { label: 'LinkedIn', url: currentProfile.linkedin || 'https://linkedin.com' }
+  ];
+
+  if (currentProfile && currentProfile.perspectives) {
+    try {
+      const parsed = JSON.parse(currentProfile.perspectives);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        boxes = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.boxes) && parsed.boxes.length > 0) boxes = parsed.boxes;
+        if (Array.isArray(parsed.stats) && parsed.stats.length > 0) stats = parsed.stats;
+        if (Array.isArray(parsed.links)) links = parsed.links;
+      }
+    } catch (e) {}
+  }
+
+  return { boxes, stats, links };
+}
+
+
+function getSocialPlatformIcon(label = '', url = '') {
+  const key = `${label} ${url}`.toLowerCase();
+
+  if (key.includes('github')) {
+    return {
+      color: 'hover:text-white hover:bg-white/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>`
+    };
+  }
+  if (key.includes('linkedin')) {
+    return {
+      color: 'hover:text-sky-400 hover:bg-sky-500/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>`
+    };
+  }
+  if (key.includes('youtube') || key.includes('youtu.be')) {
+    return {
+      color: 'hover:text-red-400 hover:bg-red-500/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`
+    };
+  }
+  if (key.includes('spotify')) {
+    return {
+      color: 'hover:text-emerald-400 hover:bg-emerald-500/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>`
+    };
+  }
+  if (key.includes('instagram')) {
+    return {
+      color: 'hover:text-pink-400 hover:bg-pink-500/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>`
+    };
+  }
+  if (key.includes('facebook') || key.includes('fb.com')) {
+    return {
+      color: 'hover:text-blue-400 hover:bg-blue-500/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>`
+    };
+  }
+  if (key.includes('twitter') || key.includes('x.com')) {
+    return {
+      color: 'hover:text-white hover:bg-white/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+    };
+  }
+  if (key.includes('whatsapp') || key.includes('wa.me')) {
+    return {
+      color: 'hover:text-emerald-400 hover:bg-emerald-500/15',
+      svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>`
+    };
+  }
+  // Default Globe / Link Icon (for any other website/portfolio)
+  return {
+    color: 'hover:text-cyan-300 hover:bg-cyan-500/15',
+    svg: `<svg class="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
+  };
+}
+
+function adjustMobileAvatarSize(linkCount) {
+  const frame = document.getElementById('hero-avatar-frame');
+  if (!frame) return;
+
+  if (window.innerWidth < 768) {
+    // Mobile screen එකේදී links ගාණ අනුව photo circle එකේ size එක balance කරනවා
+    const sizePx = linkCount <= 3 ? 136 : Math.min(220, 110 + (linkCount * 16));
+    frame.style.width = `${sizePx}px`;
+    frame.style.height = `${sizePx}px`;
+  } else {
+    // Desktop screen එකේදී default CSS size එකට reset කරනවා
+    frame.style.width = '';
+    frame.style.height = '';
+  }
+}
+
+function renderFloatingSocialDock() {
+  const desktopDock = document.getElementById('floating-social-dock');
+  const mobileDock = document.getElementById('mobile-social-dock');
+  const { links } = getBentoData();
+
+  adjustMobileAvatarSize(links ? links.length : 0);
+
+  if (!links || links.length === 0) {
+    if (desktopDock) desktopDock.style.display = 'none';
+    if (mobileDock) mobileDock.style.display = 'none';
+    return;
+  }
+
+  if (desktopDock) {
+    desktopDock.style.display = '';
+    desktopDock.innerHTML = links.map(l => {
+      const icon = getSocialPlatformIcon(l.label, l.url);
+      return `
+        <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
+           class="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200 relative group">
+          ${icon.svg}
+          <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-12 px-2.5 py-1 rounded-lg bg-slate-900/95 border border-white/15 text-[11px] font-medium text-white whitespace-nowrap shadow-lg">
+            ${l.label} ↗
+          </span>
+        </a>
+      `;
+    }).join('');
+  }
+
+  if (mobileDock) {
+    mobileDock.style.display = '';
+    mobileDock.innerHTML = links.map(l => {
+      const icon = getSocialPlatformIcon(l.label, l.url);
+      return `
+        <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
+           class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200">
+          ${icon.svg}
+        </a>
+      `;
+    }).join('');
+  }
+}
+
+window.addEventListener('resize', () => {
+  const { links } = getBentoData();
+  adjustMobileAvatarSize(links ? links.length : 0);
+});
+
+function renderPerspectivesBento() {
+  const grid = document.getElementById('perspectives-bento-grid');
+  if (!grid) return;
+
+  const { boxes, stats, links } = getBentoData();
+
+  const cardsHtml = boxes.map((box, idx) => {
+    const st = colorStyles[box.color] || colorStyles.blue;
+    let colSpan = 'md:col-span-6';
+    if (boxes.length === 3) {
+      if (idx === 0) colSpan = 'md:col-span-7';
+      else if (idx === 1) colSpan = 'md:col-span-5';
+    }
+
+    return `
+      <a href="${box.link || '#'}" class="liquid-glass rounded-3xl p-7 ${colSpan} flex flex-col justify-between min-h-[210px] group bg-gradient-to-br ${st.grad}">
+        <div class="flex justify-between items-start">
+          <span class="px-3 py-1 rounded-full text-xs font-medium ${st.badge} border">${box.badge}</span>
+          <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
+        </div>
+        <div class="mt-8">
+          <h3 class="font-display text-2xl font-bold text-white mb-2">${box.title}</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">${box.desc}</p>
+        </div>
+      </a>
+    `;
+  }).join('');
+
+  const gridColsClass = stats.length === 1 ? 'grid-cols-1'
+                      : stats.length === 2 ? 'grid-cols-2'
+                      : stats.length === 4 ? 'grid-cols-2 sm:grid-cols-2'
+                      : 'grid-cols-2 sm:grid-cols-3';
+
+  const statsItemsHtml = stats.map(s => `
+    <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+      <div class="font-display text-xl font-bold text-white">${s.val}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">${s.lbl}</div>
+    </div>
+  `).join('');
+
+  const linksHtml = links.map(l => `
+    <a href="${l.url}" target="_blank" class="hover:text-cyan-300 transition">${l.label} ↗</a>
+  `).join('');
+
+  const snapshotHtml = `
+    <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[210px]">
+      <div class="flex items-center justify-between">
+        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Quick Snapshot</span>
+        <span id="hero-location" class="text-xs text-cyan-300">${currentProfile.location || 'Colombo / Moratuwa, LK'}</span>
+      </div>
+      <div class="grid ${gridColsClass} gap-3 my-4 text-center">
+        ${statsItemsHtml}
+      </div>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+        ${linksHtml}
+      </div>
+    </div>
+  `;
+
+  grid.innerHTML = cardsHtml + snapshotHtml;
+  renderFloatingSocialDock();
+
+
+}
+
+
+// --- Editor Functions for Links ---
+
+function renderLinksEditorList(linksList) {
+  const container = document.getElementById('links-editor-list');
+  if (!container) return;
+
+  container.innerHTML = linksList.map(l => `
+    <div class="flex items-center gap-2 link-editor-row">
+      <input type="text" placeholder="Name (e.g. YouTube)" value="${l.label || ''}" class="l-label w-1/3 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      <input type="url" placeholder="https://..." value="${l.url || ''}" class="l-url flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      <button type="button" onclick="removeLinkField(this)" class="px-2.5 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs">✕</button>
+    </div>
+  `).join('');
+}
+
+function addLinkField() {
+  const current = collectLinksFromEditor();
+  current.push({ label: 'YouTube', url: 'https://' });
+  renderLinksEditorList(current);
+}
+
+function removeLinkField(btn) {
+  btn.closest('.link-editor-row').remove();
+}
+
+function collectLinksFromEditor() {
+  const rows = document.querySelectorAll('.link-editor-row');
+  return Array.from(rows).map(row => ({
+    label: row.querySelector('.l-label').value.trim(),
+    url: row.querySelector('.l-url').value.trim()
+  })).filter(l => l.label && l.url);
+}
+
+// --- Editor Functions for Stats ---
+
+function renderStatsEditorList(statsList) {
+  const container = document.getElementById('stats-editor-list');
+  if (!container) return;
+
+  container.innerHTML = statsList.map((s, idx) => `
+    <div class="p-3 rounded-xl bg-slate-900/80 border border-white/15 space-y-2 stat-editor-row">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-400">Stat #${idx + 1}</span>
+        <button type="button" onclick="removeStatField(this)" class="text-xs text-red-400 hover:text-red-300">✕</button>
+      </div>
+      <input type="text" placeholder="Value (e.g. 4.00)" value="${s.val || ''}" class="s-val w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold" required />
+      <input type="text" placeholder="Label (e.g. Sem 1 GPA)" value="${s.lbl || ''}" class="s-lbl w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 text-xs" required />
+    </div>
+  `).join('');
+}
+
+function addStatField() {
+  const current = collectStatsFromEditor();
+  current.push({ val: '10+', lbl: 'Projects' });
+  renderStatsEditorList(current);
+}
+
+function removeStatField(btn) {
+  const rows = document.querySelectorAll('.stat-editor-row');
+  if (rows.length <= 1) {
+    alert('At least one stat is required.');
+    return;
+  }
+  btn.closest('.stat-editor-row').remove();
+}
+
+function collectStatsFromEditor() {
+  const rows = document.querySelectorAll('.stat-editor-row');
+  return Array.from(rows).map(row => ({
+    val: row.querySelector('.s-val').value.trim(),
+    lbl: row.querySelector('.s-lbl').value.trim()
+  }));
+}
+
+// --- Editor Functions for Perspective Boxes ---
+
+function renderPerspectivesEditorList(list) {
+  const container = document.getElementById('perspectives-editor-list');
+  if (!container) return;
+
+  container.innerHTML = list.map((box, index) => `
+    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-white/15 space-y-2.5 perspective-editor-row">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-400">Box #${index + 1}</span>
+        <button type="button" onclick="removePerspectiveBoxField(this)" class="text-xs text-red-400 hover:text-red-300">🗑️ Remove</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" placeholder="Badge (e.g. Leadership)" value="${box.badge || ''}" class="p-badge px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <select class="p-color px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white text-xs">
+          <option value="blue" ${box.color === 'blue' ? 'selected' : ''}>Blue Theme</option>
+          <option value="amber" ${box.color === 'amber' ? 'selected' : ''}>Amber / Gold Theme</option>
+          <option value="purple" ${box.color === 'purple' ? 'selected' : ''}>Purple Theme</option>
+          <option value="emerald" ${box.color === 'emerald' ? 'selected' : ''}>Emerald Green Theme</option>
+          <option value="rose" ${box.color === 'rose' ? 'selected' : ''}>Rose Pink Theme</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" placeholder="Box Title" value="${box.title || ''}" class="p-title px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="Page Link (e.g. creative.html)" value="${box.link || ''}" class="p-link px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      </div>
+      <textarea rows="2" placeholder="Short description..." class="p-desc w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required>${box.desc || ''}</textarea>
+    </div>
+  `).join('');
+}
+
+function addPerspectiveBoxField() {
+  const current = collectPerspectivesFromEditor();
+  current.push({
+    badge: 'New Space',
+    title: 'New Perspective',
+    desc: 'Short description about this area.',
+    link: 'creative.html',
+    color: 'emerald'
+  });
+  renderPerspectivesEditorList(current);
+}
+
+function removePerspectiveBoxField(btn) {
+  const rows = document.querySelectorAll('.perspective-editor-row');
+  if (rows.length <= 1) {
+    alert('At least one perspective box is required.');
+    return;
+  }
+  btn.closest('.perspective-editor-row').remove();
+}
+
+function collectPerspectivesFromEditor() {
+  const rows = document.querySelectorAll('.perspective-editor-row');
+  return Array.from(rows).map(row => ({
+    badge: row.querySelector('.p-badge').value.trim(),
+    color: row.querySelector('.p-color').value,
+    title: row.querySelector('.p-title').value.trim(),
+    link: row.querySelector('.p-link').value.trim(),
+    desc: row.querySelector('.p-desc').value.trim()
+  }));
+}
+
+// ================= HOME PROFILE & AVATAR CUSTOMIZER =================
+
+async function loadProfileData() {
+  try {
+    const res = await fetch('/api/profile');
+    if (!res.ok) {
+      renderPerspectivesBento();
+      renderFloatingSocialDock();
+      return;
+    }
+    const p = await res.json();
+    if (!p || Object.keys(p).length === 0) {
+      renderPerspectivesBento();
+      renderFloatingSocialDock();
+      return;
+    }
+    currentProfile = p;
+
+    if (p.avatar_url && document.getElementById('hero-avatar')) document.getElementById('hero-avatar').src = p.avatar_url;
+    if (p.badge && document.getElementById('hero-badge')) document.getElementById('hero-badge').textContent = p.badge;
+    if (p.name && document.getElementById('hero-name')) document.getElementById('hero-name').textContent = p.name;
+    if (p.bio && document.getElementById('hero-bio')) document.getElementById('hero-bio').textContent = p.bio;
+    if (p.email && document.getElementById('hero-email')) document.getElementById('hero-email').href = `mailto:${p.email}`;
+
+    const cvBtn = document.getElementById('hero-cv-btn');
+    if (cvBtn && p.cv_url) {
+      cvBtn.href = p.cv_url;
+      cvBtn.classList.remove('hidden');
+    }
+
+    renderPerspectivesBento();
+    renderFloatingSocialDock();
+  } catch (e) {
+    renderPerspectivesBento();
+    renderFloatingSocialDock();
+  }
+}
+
+function openProfileEditor() {
+  const { boxes, stats, links } = getBentoData();
+
+  document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge').textContent.trim();
+  document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name').textContent.trim();
+  document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio').textContent.trim();
+  document.getElementById('edit-location').value = currentProfile.location || document.getElementById('hero-location').textContent.trim();
+  document.getElementById('edit-email').value = currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', '');
+  document.getElementById('edit-cv-file').value = '';
+  document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
+
+  renderStatsEditorList(stats);
+  renderPerspectivesEditorList(boxes);
+  renderLinksEditorList(links);
+
+  const modal = document.getElementById('profile-editor-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeProfileEditor() {
+  const modal = document.getElementById('profile-editor-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function uploadImageToR2(file, folder = 'general') {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('folder', folder);
+
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${getAdminToken()}` },
+    body: formData
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  return data.url;
+}
+
+async function uploadProfileAvatar(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const avatarImg = document.getElementById('hero-avatar');
+  try {
+    avatarImg.style.opacity = '0.5';
+    const imageUrl = await uploadImageToR2(file, 'profile');
+    avatarImg.src = imageUrl;
+
+    const { boxes, stats, links } = getBentoData();
+
+    const updated = {
+      avatar_url: imageUrl,
+      cv_url: currentProfile.cv_url || '',
+      badge: currentProfile.badge || document.getElementById('hero-badge').textContent.trim(),
+      name: currentProfile.name || document.getElementById('hero-name').textContent.trim(),
+      bio: currentProfile.bio || document.getElementById('hero-bio').textContent.trim(),
+      location: currentProfile.location || document.getElementById('hero-location').textContent.trim(),
+      stat1_val: stats[0]?.val || '',
+      stat1_lbl: stats[0]?.lbl || '',
+      stat2_val: stats[1]?.val || '',
+      stat2_lbl: stats[1]?.lbl || '',
+      stat3_val: stats[2]?.val || '',
+      stat3_lbl: stats[2]?.lbl || '',
+      academics_desc: boxes[0]?.desc || '',
+      sports_desc: boxes[1]?.desc || '',
+      creative_desc: boxes[2]?.desc || '',
+      email: currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', ''),
+      github: links[0]?.url || '',
+      linkedin: links[1]?.url || '',
+      perspectives: currentProfile.perspectives || JSON.stringify({ boxes, stats, links })
+    };
+
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getAdminToken()}`
+      },
+      body: JSON.stringify(updated)
+    });
+    if (!res.ok) throw new Error('Failed to save photo to database');
+    currentProfile = updated;
+  } catch (err) {
+    alert('Error uploading photo: ' + err.message);
+  } finally {
+    avatarImg.style.opacity = '1';
+  }
+}
+
+async function saveProfileChanges(e) {
+  e.preventDefault();
+  const btn = document.getElementById('save-profile-btn');
+  btn.textContent = 'Saving...';
+
+  try {
+    let cvUrl = currentProfile.cv_url || '';
+    const cvFile = document.getElementById('edit-cv-file').files[0];
+    if (cvFile) {
+      btn.textContent = 'Uploading CV...';
+      cvUrl = await uploadImageToR2(cvFile, 'cv');
+    }
+
+    const updatedBoxes = collectPerspectivesFromEditor();
+    const updatedStats = collectStatsFromEditor();
+    const updatedLinks = collectLinksFromEditor();
+
+    const payload = {
+      avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
+      cv_url: cvUrl,
+      badge: document.getElementById('edit-badge').value,
+      name: document.getElementById('edit-name').value,
+      bio: document.getElementById('edit-bio').value,
+      stat1_val: updatedStats[0]?.val || '',
+      stat1_lbl: updatedStats[0]?.lbl || '',
+      stat2_val: updatedStats[1]?.val || '',
+      stat2_lbl: updatedStats[1]?.lbl || '',
+      stat3_val: updatedStats[2]?.val || '',
+      stat3_lbl: updatedStats[2]?.lbl || '',
+      academics_desc: updatedBoxes[0]?.desc || '',
+      sports_desc: updatedBoxes[1]?.desc || '',
+      creative_desc: updatedBoxes[2]?.desc || '',
+      location: document.getElementById('edit-location').value,
+      email: document.getElementById('edit-email').value,
+      github: updatedLinks[0]?.url || '',
+      linkedin: updatedLinks[1]?.url || '',
+      perspectives: JSON.stringify({ boxes: updatedBoxes, stats: updatedStats, links: updatedLinks })
+    };
+
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getAdminToken()}`
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Failed to save profile');
+    await loadProfileData();
+    closeProfileEditor();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.textContent = 'Save All Changes';
+  }
+}
+
+// ================= ITEMS (PROJECTS, CERTIFICATES, SPORTS, ETC.) =================
+// ================= ITEMS (PROJECTS, CERTIFICATES, SPORTS, ETC.) =================
+
+function parseItemImages(imageField) {
+  if (!imageField) return [];
+  if (Array.isArray(imageField)) return imageField.filter(Boolean);
+  const trimmed = String(imageField).trim();
+  if (trimmed.startsWith('[')) {
+    try {
+      const arr = JSON.parse(trimmed);
+      if (Array.isArray(arr)) return arr.filter(Boolean);
+    } catch (e) {}
+  }
+  return trimmed ? [trimmed] : [];
+}
+
+let editorExistingImages = [];
+
+function renderEditorImagesPreview() {
+  const wrap = document.getElementById('existing-images-preview');
+  if (!wrap) return;
+  if (editorExistingImages.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.innerHTML = editorExistingImages.map((url, idx) => `
+    <div class="relative rounded-xl overflow-hidden border ${idx === 0 ? 'border-cyan-400 ring-2 ring-cyan-400/30' : 'border-white/15'} aspect-square group bg-slate-900">
+      <img src="${url}" class="w-full h-full object-cover" />
+      ${idx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[9px] font-bold">COVER</span>` : `
+        <button type="button" onclick="setAsCoverImage(${idx})" title="Set as Cover" class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-[9px] hover:bg-cyan-400 hover:text-slate-950 transition">★ Cover</button>
+      `}
+      <button type="button" onclick="removeEditorImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/90 text-white text-[10px] flex items-center justify-center">✕</button>
+    </div>
+  `).join('');
+}
+
+function setAsCoverImage(index) {
+  const [selected] = editorExistingImages.splice(index, 1);
+  editorExistingImages.unshift(selected);
+  renderEditorImagesPreview();
+}
+
+function removeEditorImage(index) {
+  editorExistingImages.splice(index, 1);
+  renderEditorImagesPreview();
+}
+
+async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
+  activeContainerId = containerId;
+  activeCategoryFilter = category;
+  activeLimit = limit;
+
+  const grid = document.getElementById(containerId);
+  if (!grid) return;
+
+  try {
+    const res = await fetch(`/api/items?limit=${limit}`);
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    let items = data.items || [];
+
+    if (category !== 'all') {
+      const allowed = category.toLowerCase().split(',').map(c => c.trim());
+      items = items.filter(i => allowed.includes(i.category.toLowerCase()));
+    }
+    loadedItems = items;
+  } catch (e) {
+    loadedItems = [];
+  }
+
+  const isAdmin = Boolean(getAdminToken());
+
+  if (loadedItems.length === 0) {
+    grid.innerHTML = `<div class="liquid-glass rounded-3xl p-8 text-center text-slate-400 col-span-full">No entries added here yet.</div>`;
+    return;
+  }
+
+  grid.innerHTML = loadedItems.map(item => {
+    const images = parseItemImages(item.image_url);
+    const coverImg = images[0] || '';
+    const extraCount = images.length > 1 ? images.length - 1 : 0;
+
+    return `
+      <article onclick="openModal('${item.id}')" class="liquid-glass rounded-3xl p-6 cursor-pointer flex flex-col justify-between group reveal relative">
+        ${isAdmin ? `
+          <div onclick="event.stopPropagation()" class="absolute top-4 right-4 z-10 flex items-center gap-1.5">
+            <button onclick="openItemEditor('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button>
+            <button onclick="deletePortfolioItem('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button>
+          </div>
+        ` : ''}
+        <div>
+          ${coverImg ? `
+            <div class="mb-4 rounded-2xl overflow-hidden h-48 border border-white/10 relative">
+              <img src="${coverImg}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+              ${extraCount > 0 ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">📷 +${extraCount}</span>` : ''}
+            </div>
+          ` : ''}
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${item.category}</span>
+            <span class="text-xs text-slate-400">${item.date || ''}</span>
+          </div>
+          <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-300 transition mb-2">${item.title}</h3>
+          <p class="text-sm text-slate-300 line-clamp-2 leading-relaxed">${item.summary}</p>
+        </div>
+        <div class="mt-5 text-xs font-medium text-cyan-300 flex items-center gap-1">
+          Read story <span class="group-hover:translate-x-1 transition-transform">→</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  initScrollReveal();
+
+  const params = new URLSearchParams(window.location.search);
+  const postId = params.get('post');
+  if (postId) openModal(postId, false);
+}
+
+function openItemEditor(editId = null, defaultCategory = null) {
+  const modal = document.getElementById('item-editor-modal');
+  const heading = document.getElementById('item-editor-heading');
+  document.getElementById('item-image-file').value = '';
+
+  if (editId) {
+    const item = loadedItems.find(i => String(i.id) === String(editId));
+    if (!item) return;
+    heading.textContent = 'Edit Entry';
+    document.getElementById('item-id').value = item.id;
+    document.getElementById('item-category').value = item.category;
+    document.getElementById('item-date').value = item.date || '';
+    document.getElementById('item-title').value = item.title;
+    document.getElementById('item-summary').value = item.summary;
+    document.getElementById('item-content').value = item.content || '';
+    document.getElementById('item-image-url').value = item.image_url || '';
+    document.getElementById('item-link').value = item.link || '';
+    editorExistingImages = parseItemImages(item.image_url);
+  } else {
+    heading.textContent = 'Add New Entry';
+    document.getElementById('item-id').value = '';
+    if (defaultCategory) document.getElementById('item-category').value = defaultCategory;
+    document.getElementById('item-date').value = '';
+    document.getElementById('item-title').value = '';
+    document.getElementById('item-summary').value = '';
+    document.getElementById('item-content').value = '';
+    document.getElementById('item-image-url').value = '';
+    document.getElementById('item-link').value = '';
+    editorExistingImages = [];
+  }
+
+  renderEditorImagesPreview();
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeItemEditor() {
+  const modal = document.getElementById('item-editor-modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+async function savePortfolioItem(e) {
+  e.preventDefault();
+  const btn = document.getElementById('save-item-btn');
+  btn.textContent = 'Publishing...';
+
+  try {
+    const finalImages = [...editorExistingImages];
+    const fileInput = document.getElementById('item-image-file');
+
+    if (fileInput.files && fileInput.files.length > 0) {
+      const categoryFolder = document.getElementById('item-category').value.toLowerCase();
+      for (let i = 0; i < fileInput.files.length; i++) {
+        btn.textContent = `Uploading photo ${i + 1}/${fileInput.files.length}...`;
+        const uploadedUrl = await uploadImageToR2(fileInput.files[i], categoryFolder);
+        finalImages.push(uploadedUrl);
+      }
+    }
+
+    const storedImageValue = finalImages.length === 0 ? ''
+                           : finalImages.length === 1 ? finalImages[0]
+                           : JSON.stringify(finalImages);
+
+    const payload = {
+      id: document.getElementById('item-id').value || null,
+      category: document.getElementById('item-category').value,
+      date: document.getElementById('item-date').value,
+      title: document.getElementById('item-title').value,
+      summary: document.getElementById('item-summary').value,
+      content: document.getElementById('item-content').value,
+      image_url: storedImageValue,
+      link: document.getElementById('item-link').value
+    };
+
+    const res = await fetch('/api/items', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getAdminToken()}`
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Failed to save entry');
+
+    closeItemEditor();
+    await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.textContent = 'Publish Entry';
+  }
+}
+
+async function deletePortfolioItem(id) {
+  if (!confirm('Delete this entry permanently?')) return;
+  try {
+    const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${getAdminToken()}` }
+    });
+    if (!res.ok) throw new Error('Delete failed');
+    await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+// ================= HYBRID MODAL & SCROLL REVEAL =================
+
+function openModal(id, updateUrl = true) {
+  const item = loadedItems.find(i => String(i.id) === String(id));
+  if (!item) return;
+
+  currentPostId = item.id;
+  document.getElementById('modal-category').textContent = item.category;
+  document.getElementById('modal-title').textContent = item.title;
+  document.getElementById('modal-date').textContent = item.date || '';
+  document.getElementById('modal-body').textContent = item.content || item.summary;
+  document.getElementById('open-full-page-btn').href = `post.html?id=${item.id}`;
+
+  const images = parseItemImages(item.image_url);
+  const imgWrap = document.getElementById('modal-image-wrap');
+  if (images.length > 0) {
+    document.getElementById('modal-image').src = images[0];
+    imgWrap.classList.remove('hidden');
+  } else {
+    imgWrap.classList.add('hidden');
+  }
+
+  const galleryWrap = document.getElementById('modal-gallery-wrap');
+  const galleryGrid = document.getElementById('modal-gallery-grid');
+  if (galleryWrap && galleryGrid) {
+    if (images.length > 1) {
+      galleryGrid.innerHTML = images.slice(1).map(url => `
+        <a href="${url}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900">
+          <img src="${url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+        </a>
+      `).join('');
+      galleryWrap.classList.remove('hidden');
+    } else {
+      galleryWrap.classList.add('hidden');
+    }
+  }
+
+  const linkWrap = document.getElementById('modal-link-wrap');
+  if (item.link) {
+    document.getElementById('modal-external-link').href = item.link;
+    linkWrap.classList.remove('hidden');
+  } else {
+    linkWrap.classList.add('hidden');
+  }
+
+  const modal = document.getElementById('article-modal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  document.body.style.overflow = 'hidden';
+
+  if (updateUrl) history.pushState({ postId: item.id }, '', `?post=${item.id}`);
+}
+
+function closeModal(updateUrl = true) {
+  const modal = document.getElementById('article-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  document.body.style.overflow = '';
+  if (updateUrl) history.pushState({}, '', window.location.pathname);
+}
+
+function copyPostLink() {
+  if (!currentPostId) return;
+  const fullUrl = `${window.location.origin}/post.html?id=${currentPostId}`;
+  navigator.clipboard.writeText(fullUrl);
+  const btn = document.getElementById('copy-link-btn');
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy Link', 2000);
+}
+
+function initScrollReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+}
+
+window.addEventListener('popstate', () => {
+  const params = new URLSearchParams(window.location.search);
+  const postId = params.get('post');
+  if (postId) openModal(postId, false);
+  else closeModal(false);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  checkAdminState();
+  initScrollReveal();
+
+  if (window.location.search.includes('admin') && !getAdminToken()) {
+    openAdminLogin();
+  }
+
+  const modal = document.getElementById('article-modal');
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target.id === 'article-modal') closeModal();
+    });
+  }
+});
