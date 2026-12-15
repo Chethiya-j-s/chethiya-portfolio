@@ -246,7 +246,8 @@ async function saveProfileChanges(e) {
 
 // ================= ITEMS (PROJECTS, CERTIFICATES, SPORTS, ETC.) =================
 
-async function loadPortfolioItems(containerId, category = 'all', limit = 10) {
+// Load items (category = 'all' හෝ 'Sports' හෝ 'Projects,Certificates')
+async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   activeContainerId = containerId;
   activeCategoryFilter = category;
   activeLimit = limit;
@@ -255,15 +256,18 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 10) {
   if (!grid) return;
 
   try {
-    const query = category === 'all' ? `?limit=${limit}` : `?category=${encodeURIComponent(category)}&limit=${limit}`;
-    const res = await fetch(`/api/items${query}`);
-    if (!res.ok) throw new Error('API not connected yet');
+    const res = await fetch(`/api/items?limit=${limit}`);
+    if (!res.ok) throw new Error('API error');
     const data = await res.json();
-    loadedItems = data.items || [];
+    let items = data.items || [];
+
+    if (category !== 'all') {
+      const allowed = category.toLowerCase().split(',').map(c => c.trim());
+      items = items.filter(i => allowed.includes(i.category.toLowerCase()));
+    }
+    loadedItems = items;
   } catch (e) {
-    loadedItems = category === 'all'
-      ? fallbackItems
-      : fallbackItems.filter(i => i.category.toLowerCase() === category.toLowerCase());
+    loadedItems = [];
   }
 
   const isAdmin = Boolean(getAdminToken());
@@ -282,7 +286,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 10) {
         </div>
       ` : ''}
       <div>
-        ${item.image_url ? `<div class="mb-4 rounded-2xl overflow-hidden h-44 border border-white/10"><img src="${item.image_url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"></div>` : ''}
+        ${item.image_url ? `<div class="mb-4 rounded-2xl overflow-hidden h-48 border border-white/10"><img src="${item.image_url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"></div>` : ''}
         <div class="flex items-center justify-between mb-3">
           <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${item.category}</span>
           <span class="text-xs text-slate-400">${item.date || ''}</span>
