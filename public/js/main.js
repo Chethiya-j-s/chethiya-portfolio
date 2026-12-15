@@ -37,27 +37,6 @@ const colorStyles = {
   rose:    { badge: 'bg-rose-500/20 text-rose-300 border-rose-400/20', grad: 'from-rose-500/10 to-red-500/5' }
 };
 
-const fallbackItems = [
-  {
-    id: 'demo-1',
-    category: 'Projects',
-    title: 'Single-Sensor NILM Smart Energy Meter',
-    summary: 'Raspberry Pi & SCT-013 CT clamp based Non-Intrusive Load Monitoring system with real-time Flask dashboard.',
-    content: 'Designed and built a low-cost Single-Sensor Non-Intrusive Load Monitoring (NILM) system capable of disaggregating household appliance power signatures using an SCT-013 current transformer, ADS1115 16-bit ADC, and a Raspberry Pi.\n\nData is logged locally in SQLite and visualized through a lightweight Flask web dashboard.',
-    date: '2026',
-    link: ''
-  },
-  {
-    id: 'demo-2',
-    category: 'Creative',
-    title: '1st Place — Inter-University Stage Drama',
-    summary: 'Performed in the stage adaptation of R.K. Narayan’s The Vendor of Sweets, winning first place.',
-    content: 'Collaborated with a 10-member university cast to bring R.K. Narayan’s classic novel The Vendor of Sweets to stage, securing 1st place at the inter-university drama competition.',
-    date: 'Jan 2026',
-    link: ''
-  }
-];
-
 // ================= ADMIN AUTH & IN-PLACE MODE =================
 
 function getAdminToken() {
@@ -125,7 +104,6 @@ function adminLogout() {
   loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
 }
 
-// Secret triggers: ?admin in URL OR Ctrl+Shift+L
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
     e.preventDefault();
@@ -133,28 +111,41 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ================= DYNAMIC PERSPECTIVES BENTO GRID =================
+// ================= DYNAMIC PERSPECTIVES & STATS DATA =================
 
-function getPerspectivesList() {
+function getBentoData() {
+  let boxes = defaultPerspectives;
+  let stats = [
+    { val: currentProfile.stat1_val || '4.00', lbl: currentProfile.stat1_lbl || 'Sem 1 GPA' },
+    { val: currentProfile.stat2_val || 'ENTC', lbl: currentProfile.stat2_lbl || "UoM '25" },
+    { val: currentProfile.stat3_val || '24',   lbl: currentProfile.stat3_lbl || 'A/L Island Rank' }
+  ];
+
   if (currentProfile && currentProfile.perspectives) {
     try {
       const parsed = JSON.parse(currentProfile.perspectives);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        boxes = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.boxes) && parsed.boxes.length > 0) boxes = parsed.boxes;
+        if (Array.isArray(parsed.stats) && parsed.stats.length > 0) stats = parsed.stats;
+      }
     } catch (e) {}
   }
-  return defaultPerspectives;
+
+  return { boxes, stats };
 }
 
 function renderPerspectivesBento() {
   const grid = document.getElementById('perspectives-bento-grid');
   if (!grid) return;
 
-  const list = getPerspectivesList();
-  const cardsHtml = list.map((box, idx) => {
+  const { boxes, stats } = getBentoData();
+
+  const cardsHtml = boxes.map((box, idx) => {
     const st = colorStyles[box.color] || colorStyles.blue;
-    // පළවෙනි box 2ට පොඩි Bento asymmetry (7/5) එකක් දෙනවා default 3ක් තියෙනකොට
     let colSpan = 'md:col-span-6';
-    if (list.length === 3) {
+    if (boxes.length === 3) {
       if (idx === 0) colSpan = 'md:col-span-7';
       else if (idx === 1) colSpan = 'md:col-span-5';
     }
@@ -173,25 +164,27 @@ function renderPerspectivesBento() {
     `;
   }).join('');
 
+  // Stats ගණන අනුව grid columns ගාණ ඉබේම adjust වෙනවා
+  const gridColsClass = stats.length === 1 ? 'grid-cols-1'
+                      : stats.length === 2 ? 'grid-cols-2'
+                      : stats.length === 4 ? 'grid-cols-2 sm:grid-cols-2'
+                      : 'grid-cols-2 sm:grid-cols-3';
+
+  const statsItemsHtml = stats.map(s => `
+    <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+      <div class="font-display text-xl font-bold text-white">${s.val}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">${s.lbl}</div>
+    </div>
+  `).join('');
+
   const snapshotHtml = `
     <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[210px]">
       <div class="flex items-center justify-between">
         <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Quick Snapshot</span>
         <span id="hero-location" class="text-xs text-cyan-300">${currentProfile.location || 'Colombo / Moratuwa, LK'}</span>
       </div>
-      <div class="grid grid-cols-3 gap-3 my-4 text-center">
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
-          <div id="stat1-val" class="font-display text-xl font-bold text-white">${currentProfile.stat1_val || '4.00'}</div>
-          <div id="stat1-lbl" class="text-[11px] text-slate-400 mt-0.5">${currentProfile.stat1_lbl || 'Sem 1 GPA'}</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
-          <div id="stat2-val" class="font-display text-xl font-bold text-white">${currentProfile.stat2_val || 'ENTC'}</div>
-          <div id="stat2-lbl" class="text-[11px] text-slate-400 mt-0.5">${currentProfile.stat2_lbl || "UoM '25"}</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
-          <div id="stat3-val" class="font-display text-xl font-bold text-white">${currentProfile.stat3_val || '24'}</div>
-          <div id="stat3-lbl" class="text-[11px] text-slate-400 mt-0.5">${currentProfile.stat3_lbl || 'A/L Island Rank'}</div>
-        </div>
+      <div class="grid ${gridColsClass} gap-3 my-4 text-center">
+        ${statsItemsHtml}
       </div>
       <div class="flex items-center gap-4 text-xs text-slate-300">
         <a id="hero-github" href="${currentProfile.github || 'https://github.com'}" target="_blank" class="hover:text-cyan-300 transition">GitHub ↗</a>
@@ -202,6 +195,49 @@ function renderPerspectivesBento() {
 
   grid.innerHTML = cardsHtml + snapshotHtml;
 }
+
+// --- Editor Functions for Stats ---
+
+function renderStatsEditorList(statsList) {
+  const container = document.getElementById('stats-editor-list');
+  if (!container) return;
+
+  container.innerHTML = statsList.map((s, idx) => `
+    <div class="p-3 rounded-xl bg-slate-900/80 border border-white/15 space-y-2 stat-editor-row">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-400">Stat #${idx + 1}</span>
+        <button type="button" onclick="removeStatField(this)" class="text-xs text-red-400 hover:text-red-300">✕</button>
+      </div>
+      <input type="text" placeholder="Value (e.g. 4.00)" value="${s.val || ''}" class="s-val w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold" required />
+      <input type="text" placeholder="Label (e.g. Sem 1 GPA)" value="${s.lbl || ''}" class="s-lbl w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 text-xs" required />
+    </div>
+  `).join('');
+}
+
+function addStatField() {
+  const current = collectStatsFromEditor();
+  current.push({ val: '10+', lbl: 'Projects' });
+  renderStatsEditorList(current);
+}
+
+function removeStatField(btn) {
+  const rows = document.querySelectorAll('.stat-editor-row');
+  if (rows.length <= 1) {
+    alert('At least one stat is required.');
+    return;
+  }
+  btn.closest('.stat-editor-row').remove();
+}
+
+function collectStatsFromEditor() {
+  const rows = document.querySelectorAll('.stat-editor-row');
+  return Array.from(rows).map(row => ({
+    val: row.querySelector('.s-val').value.trim(),
+    lbl: row.querySelector('.s-lbl').value.trim()
+  }));
+}
+
+// --- Editor Functions for Perspective Boxes ---
 
 function renderPerspectivesEditorList(list) {
   const container = document.getElementById('perspectives-editor-list');
@@ -299,15 +335,11 @@ async function loadProfileData() {
 }
 
 function openProfileEditor() {
+  const { boxes, stats } = getBentoData();
+
   document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge').textContent.trim();
   document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name').textContent.trim();
   document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio').textContent.trim();
-  document.getElementById('edit-stat1-val').value = currentProfile.stat1_val || document.getElementById('stat1-val').textContent.trim();
-  document.getElementById('edit-stat1-lbl').value = currentProfile.stat1_lbl || document.getElementById('stat1-lbl').textContent.trim();
-  document.getElementById('edit-stat2-val').value = currentProfile.stat2_val || document.getElementById('stat2-val').textContent.trim();
-  document.getElementById('edit-stat2-lbl').value = currentProfile.stat2_lbl || document.getElementById('stat2-lbl').textContent.trim();
-  document.getElementById('edit-stat3-val').value = currentProfile.stat3_val || document.getElementById('stat3-val').textContent.trim();
-  document.getElementById('edit-stat3-lbl').value = currentProfile.stat3_lbl || document.getElementById('stat3-lbl').textContent.trim();
   document.getElementById('edit-location').value = currentProfile.location || document.getElementById('hero-location').textContent.trim();
   document.getElementById('edit-email').value = currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', '');
   document.getElementById('edit-github').value = currentProfile.github || document.getElementById('hero-github').href;
@@ -315,7 +347,8 @@ function openProfileEditor() {
   document.getElementById('edit-cv-file').value = '';
   document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
 
-  renderPerspectivesEditorList(getPerspectivesList());
+  renderStatsEditorList(stats);
+  renderPerspectivesEditorList(boxes);
 
   const modal = document.getElementById('profile-editor-modal');
   modal.classList.remove('hidden');
@@ -352,6 +385,8 @@ async function uploadProfileAvatar(event) {
     const imageUrl = await uploadImageToR2(file, 'profile');
     avatarImg.src = imageUrl;
 
+    const { boxes, stats } = getBentoData();
+
     const updated = {
       avatar_url: imageUrl,
       cv_url: currentProfile.cv_url || '',
@@ -359,19 +394,19 @@ async function uploadProfileAvatar(event) {
       name: currentProfile.name || document.getElementById('hero-name').textContent.trim(),
       bio: currentProfile.bio || document.getElementById('hero-bio').textContent.trim(),
       location: currentProfile.location || document.getElementById('hero-location').textContent.trim(),
-      stat1_val: currentProfile.stat1_val || document.getElementById('stat1-val').textContent.trim(),
-      stat1_lbl: currentProfile.stat1_lbl || document.getElementById('stat1-lbl').textContent.trim(),
-      stat2_val: currentProfile.stat2_val || document.getElementById('stat2-val').textContent.trim(),
-      stat2_lbl: currentProfile.stat2_lbl || document.getElementById('stat2-lbl').textContent.trim(),
-      stat3_val: currentProfile.stat3_val || document.getElementById('stat3-val').textContent.trim(),
-      stat3_lbl: currentProfile.stat3_lbl || document.getElementById('stat3-lbl').textContent.trim(),
-      academics_desc: currentProfile.academics_desc || '',
-      sports_desc: currentProfile.sports_desc || '',
-      creative_desc: currentProfile.creative_desc || '',
+      stat1_val: stats[0]?.val || '',
+      stat1_lbl: stats[0]?.lbl || '',
+      stat2_val: stats[1]?.val || '',
+      stat2_lbl: stats[1]?.lbl || '',
+      stat3_val: stats[2]?.val || '',
+      stat3_lbl: stats[2]?.lbl || '',
+      academics_desc: boxes[0]?.desc || '',
+      sports_desc: boxes[1]?.desc || '',
+      creative_desc: boxes[2]?.desc || '',
       email: currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', ''),
       github: currentProfile.github || document.getElementById('hero-github').href,
       linkedin: currentProfile.linkedin || document.getElementById('hero-linkedin').href,
-      perspectives: currentProfile.perspectives || JSON.stringify(defaultPerspectives)
+      perspectives: currentProfile.perspectives || JSON.stringify({ boxes, stats })
     };
 
     const res = await fetch('/api/profile', {
@@ -404,7 +439,8 @@ async function saveProfileChanges(e) {
       cvUrl = await uploadImageToR2(cvFile, 'cv');
     }
 
-    const updatedPerspectives = collectPerspectivesFromEditor();
+    const updatedBoxes = collectPerspectivesFromEditor();
+    const updatedStats = collectStatsFromEditor();
 
     const payload = {
       avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
@@ -412,20 +448,20 @@ async function saveProfileChanges(e) {
       badge: document.getElementById('edit-badge').value,
       name: document.getElementById('edit-name').value,
       bio: document.getElementById('edit-bio').value,
-      stat1_val: document.getElementById('edit-stat1-val').value,
-      stat1_lbl: document.getElementById('edit-stat1-lbl').value,
-      stat2_val: document.getElementById('edit-stat2-val').value,
-      stat2_lbl: document.getElementById('edit-stat2-lbl').value,
-      stat3_val: document.getElementById('edit-stat3-val').value,
-      stat3_lbl: document.getElementById('edit-stat3-lbl').value,
-      academics_desc: updatedPerspectives[0]?.desc || '',
-      sports_desc: updatedPerspectives[1]?.desc || '',
-      creative_desc: updatedPerspectives[2]?.desc || '',
+      stat1_val: updatedStats[0]?.val || '',
+      stat1_lbl: updatedStats[0]?.lbl || '',
+      stat2_val: updatedStats[1]?.val || '',
+      stat2_lbl: updatedStats[1]?.lbl || '',
+      stat3_val: updatedStats[2]?.val || '',
+      stat3_lbl: updatedStats[2]?.lbl || '',
+      academics_desc: updatedBoxes[0]?.desc || '',
+      sports_desc: updatedBoxes[1]?.desc || '',
+      creative_desc: updatedBoxes[2]?.desc || '',
       location: document.getElementById('edit-location').value,
       email: document.getElementById('edit-email').value,
       github: document.getElementById('edit-github').value,
       linkedin: document.getElementById('edit-linkedin').value,
-      perspectives: JSON.stringify(updatedPerspectives)
+      perspectives: JSON.stringify({ boxes: updatedBoxes, stats: updatedStats })
     };
 
     const res = await fetch('/api/profile', {
