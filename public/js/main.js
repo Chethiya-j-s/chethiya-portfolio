@@ -141,7 +141,6 @@ function getBentoData() {
   return { boxes, stats, links };
 }
 
-
 function getSocialPlatformIcon(label = '', url = '') {
   const key = `${label} ${url}`.toLowerCase();
 
@@ -193,7 +192,6 @@ function getSocialPlatformIcon(label = '', url = '') {
       svg: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>`
     };
   }
-  // Default Globe / Link Icon (for any other website/portfolio)
   return {
     color: 'hover:text-cyan-300 hover:bg-cyan-500/15',
     svg: `<svg class="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`
@@ -205,12 +203,10 @@ function adjustMobileAvatarSize(linkCount) {
   if (!frame) return;
 
   if (window.innerWidth < 768) {
-    // Mobile screen එකේදී links ගාණ අනුව photo circle එකේ size එක balance කරනවා
     const sizePx = linkCount <= 3 ? 136 : Math.min(220, 110 + (linkCount * 16));
     frame.style.width = `${sizePx}px`;
     frame.style.height = `${sizePx}px`;
   } else {
-    // Desktop screen එකේදී default CSS size එකට reset කරනවා
     frame.style.width = '';
     frame.style.height = '';
   }
@@ -224,13 +220,13 @@ function renderFloatingSocialDock() {
   adjustMobileAvatarSize(links ? links.length : 0);
 
   if (!links || links.length === 0) {
-    if (desktopDock) desktopDock.classList.add('lg:hidden');
-    if (mobileDock) mobileDock.classList.add('hidden');
+    if (desktopDock) desktopDock.style.display = 'none';
+    if (mobileDock) mobileDock.style.display = 'none';
     return;
   }
 
   if (desktopDock) {
-    desktopDock.classList.remove('lg:hidden');
+    desktopDock.style.display = '';
     desktopDock.innerHTML = links.map(l => {
       const icon = getSocialPlatformIcon(l.label, l.url);
       return `
@@ -246,7 +242,7 @@ function renderFloatingSocialDock() {
   }
 
   if (mobileDock) {
-    mobileDock.classList.remove('hidden');
+    mobileDock.style.display = '';
     mobileDock.innerHTML = links.map(l => {
       const icon = getSocialPlatformIcon(l.label, l.url);
       return `
@@ -325,10 +321,7 @@ function renderPerspectivesBento() {
 
   grid.innerHTML = cardsHtml + snapshotHtml;
   renderFloatingSocialDock();
-
-
 }
-
 
 // --- Editor Functions for Links ---
 
@@ -655,6 +648,87 @@ async function saveProfileChanges(e) {
 
 // ================= ITEMS (PROJECTS, CERTIFICATES, SPORTS, ETC.) =================
 
+function parseItemImages(imageField) {
+  if (!imageField) return [];
+  if (Array.isArray(imageField)) return imageField.filter(Boolean);
+  const trimmed = String(imageField).trim();
+  if (trimmed.startsWith('[')) {
+    try {
+      const arr = JSON.parse(trimmed);
+      if (Array.isArray(arr)) return arr.filter(Boolean);
+    } catch (e) {}
+  }
+  return trimmed ? [trimmed] : [];
+}
+
+let editorExistingImages = [];
+let editorPendingFiles = [];
+
+function handleImageFilesSelected(event) {
+  const files = Array.from(event.target.files || []);
+  if (files.length === 0) return;
+
+  files.forEach(file => {
+    editorPendingFiles.push({
+      file,
+      previewUrl: URL.createObjectURL(file),
+      isCover: false
+    });
+  });
+
+  event.target.value = '';
+  renderEditorImagesPreview();
+}
+
+function renderEditorImagesPreview() {
+  const wrap = document.getElementById('existing-images-preview');
+  if (!wrap) return;
+
+  const allItems = [
+    ...editorExistingImages.map((url, idx) => ({ type: 'existing', index: idx, src: url })),
+    ...editorPendingFiles.map((item, idx) => ({ type: 'pending', index: idx, src: item.previewUrl }))
+  ];
+
+  if (allItems.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+
+  wrap.innerHTML = allItems.map((item, globalIdx) => `
+    <div class="relative rounded-xl overflow-hidden border ${globalIdx === 0 ? 'border-cyan-400 ring-2 ring-cyan-400/30' : 'border-white/15'} aspect-square group bg-slate-900">
+      <img src="${item.src}" class="w-full h-full object-cover" />
+      ${globalIdx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[9px] font-bold">COVER</span>` : `
+        <button type="button" onclick="setAsCoverItem('${item.type}', ${item.index})" title="Set as Cover" class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[9px] hover:bg-cyan-400 hover:text-slate-950 transition">★ Cover</button>
+      `}
+      <button type="button" onclick="removeEditorItem('${item.type}', ${item.index})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/90 text-white text-[10px] flex items-center justify-center">✕</button>
+    </div>
+  `).join('');
+}
+
+function setAsCoverItem(type, index) {
+  if (type === 'existing') {
+    const [selected] = editorExistingImages.splice(index, 1);
+    editorExistingImages.unshift(selected);
+    editorPendingFiles.forEach(p => { p.isCover = false; });
+  } else {
+    const [selected] = editorPendingFiles.splice(index, 1);
+    selected.isCover = true;
+    editorPendingFiles.forEach(p => { if (p !== selected) p.isCover = false; });
+    editorPendingFiles.unshift(selected);
+  }
+  renderEditorImagesPreview();
+}
+
+function removeEditorItem(type, index) {
+  if (type === 'existing') {
+    editorExistingImages.splice(index, 1);
+  } else {
+    URL.revokeObjectURL(editorPendingFiles[index].previewUrl);
+    editorPendingFiles.splice(index, 1);
+  }
+  renderEditorImagesPreview();
+}
+
 async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   activeContainerId = containerId;
   activeCategoryFilter = category;
@@ -685,28 +759,39 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
     return;
   }
 
-  grid.innerHTML = loadedItems.map(item => `
-    <article onclick="openModal('${item.id}')" class="liquid-glass rounded-3xl p-6 cursor-pointer flex flex-col justify-between group reveal relative">
-      ${isAdmin ? `
-        <div onclick="event.stopPropagation()" class="absolute top-4 right-4 z-10 flex items-center gap-1.5">
-          <button onclick="openItemEditor('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button>
-          <button onclick="deletePortfolioItem('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button>
+  grid.innerHTML = loadedItems.map(item => {
+    const images = parseItemImages(item.image_url);
+    const coverImg = images[0] || '';
+    const extraCount = images.length > 1 ? images.length - 1 : 0;
+
+    return `
+      <article onclick="openModal('${item.id}')" class="liquid-glass rounded-3xl p-6 cursor-pointer flex flex-col justify-between group reveal relative">
+        ${isAdmin ? `
+          <div onclick="event.stopPropagation()" class="absolute top-4 right-4 z-10 flex items-center gap-1.5">
+            <button onclick="openItemEditor('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button>
+            <button onclick="deletePortfolioItem('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button>
+          </div>
+        ` : ''}
+        <div>
+          ${coverImg ? `
+            <div class="mb-4 rounded-2xl overflow-hidden h-48 border border-white/10 relative">
+              <img src="${coverImg}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+              ${extraCount > 0 ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">📷 +${extraCount}</span>` : ''}
+            </div>
+          ` : ''}
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${item.category}</span>
+            <span class="text-xs text-slate-400">${item.date || ''}</span>
+          </div>
+          <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-300 transition mb-2">${item.title}</h3>
+          <p class="text-sm text-slate-300 line-clamp-2 leading-relaxed">${item.summary}</p>
         </div>
-      ` : ''}
-      <div>
-        ${item.image_url ? `<div class="mb-4 rounded-2xl overflow-hidden h-48 border border-white/10"><img src="${item.image_url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"></div>` : ''}
-        <div class="flex items-center justify-between mb-3">
-          <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${item.category}</span>
-          <span class="text-xs text-slate-400">${item.date || ''}</span>
+        <div class="mt-5 text-xs font-medium text-cyan-300 flex items-center gap-1">
+          Read story <span class="group-hover:translate-x-1 transition-transform">→</span>
         </div>
-        <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-300 transition mb-2">${item.title}</h3>
-        <p class="text-sm text-slate-300 line-clamp-2 leading-relaxed">${item.summary}</p>
-      </div>
-      <div class="mt-5 text-xs font-medium text-cyan-300 flex items-center gap-1">
-        Read story <span class="group-hover:translate-x-1 transition-transform">→</span>
-      </div>
-    </article>
-  `).join('');
+      </article>
+    `;
+  }).join('');
 
   initScrollReveal();
 
@@ -718,7 +803,11 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
 function openItemEditor(editId = null, defaultCategory = null) {
   const modal = document.getElementById('item-editor-modal');
   const heading = document.getElementById('item-editor-heading');
-  document.getElementById('item-image-file').value = '';
+  const fileInput = document.getElementById('item-image-file');
+  if (fileInput) fileInput.value = '';
+
+  editorPendingFiles.forEach(p => URL.revokeObjectURL(p.previewUrl));
+  editorPendingFiles = [];
 
   if (editId) {
     const item = loadedItems.find(i => String(i.id) === String(editId));
@@ -732,6 +821,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-content').value = item.content || '';
     document.getElementById('item-image-url').value = item.image_url || '';
     document.getElementById('item-link').value = item.link || '';
+    editorExistingImages = parseItemImages(item.image_url);
   } else {
     heading.textContent = 'Add New Entry';
     document.getElementById('item-id').value = '';
@@ -742,8 +832,10 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-content').value = '';
     document.getElementById('item-image-url').value = '';
     document.getElementById('item-link').value = '';
+    editorExistingImages = [];
   }
 
+  renderEditorImagesPreview();
   modal.classList.remove('hidden');
   modal.classList.add('flex');
 }
@@ -757,15 +849,27 @@ function closeItemEditor() {
 async function savePortfolioItem(e) {
   e.preventDefault();
   const btn = document.getElementById('save-item-btn');
+  btn.disabled = true;
   btn.textContent = 'Publishing...';
 
   try {
-    let imageUrl = document.getElementById('item-image-url').value;
-    const fileInput = document.getElementById('item-image-file');
-    if (fileInput.files && fileInput.files[0]) {
-      const categoryFolder = document.getElementById('item-category').value.toLowerCase();
-      imageUrl = await uploadImageToR2(fileInput.files[0], categoryFolder);
+    const finalImages = [...editorExistingImages];
+    const categoryFolder = document.getElementById('item-category').value.toLowerCase();
+
+    for (let i = 0; i < editorPendingFiles.length; i++) {
+      const pending = editorPendingFiles[i];
+      btn.textContent = `Uploading photo ${i + 1} of ${editorPendingFiles.length}...`;
+      const uploadedUrl = await uploadImageToR2(pending.file, categoryFolder);
+      if (pending.isCover) {
+        finalImages.unshift(uploadedUrl);
+      } else {
+        finalImages.push(uploadedUrl);
+      }
     }
+
+    const storedImageValue = finalImages.length === 0 ? ''
+                           : finalImages.length === 1 ? finalImages[0]
+                           : JSON.stringify(finalImages);
 
     const payload = {
       id: document.getElementById('item-id').value || null,
@@ -774,7 +878,7 @@ async function savePortfolioItem(e) {
       title: document.getElementById('item-title').value,
       summary: document.getElementById('item-summary').value,
       content: document.getElementById('item-content').value,
-      image_url: imageUrl,
+      image_url: storedImageValue,
       link: document.getElementById('item-link').value
     };
 
@@ -788,11 +892,14 @@ async function savePortfolioItem(e) {
     });
     if (!res.ok) throw new Error('Failed to save entry');
 
+    editorPendingFiles.forEach(p => URL.revokeObjectURL(p.previewUrl));
+    editorPendingFiles = [];
     closeItemEditor();
     await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
   } catch (err) {
     alert(err.message);
   } finally {
+    btn.disabled = false;
     btn.textContent = 'Publish Entry';
   }
 }
@@ -824,12 +931,28 @@ function openModal(id, updateUrl = true) {
   document.getElementById('modal-body').textContent = item.content || item.summary;
   document.getElementById('open-full-page-btn').href = `post.html?id=${item.id}`;
 
+  const images = parseItemImages(item.image_url);
   const imgWrap = document.getElementById('modal-image-wrap');
-  if (item.image_url) {
-    document.getElementById('modal-image').src = item.image_url;
+  if (images.length > 0) {
+    document.getElementById('modal-image').src = images[0];
     imgWrap.classList.remove('hidden');
   } else {
     imgWrap.classList.add('hidden');
+  }
+
+  const galleryWrap = document.getElementById('modal-gallery-wrap');
+  const galleryGrid = document.getElementById('modal-gallery-grid');
+  if (galleryWrap && galleryGrid) {
+    if (images.length > 1) {
+      galleryGrid.innerHTML = images.slice(1).map(url => `
+        <a href="${url}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900">
+          <img src="${url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+        </a>
+      `).join('');
+      galleryWrap.classList.remove('hidden');
+    } else {
+      galleryWrap.classList.add('hidden');
+    }
   }
 
   const linkWrap = document.getElementById('modal-link-wrap');

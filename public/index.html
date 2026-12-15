@@ -396,7 +396,7 @@
 
         <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
           <label class="text-xs text-cyan-300 font-medium block">Photos (1st photo = Cover Photo, add multiple for gallery)</label>
-          <input type="file" id="item-image-file" accept="image/*" multiple class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-cyan-500/20 file:text-cyan-300 hover:file:bg-cyan-500/30" />
+          <input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-cyan-500/20 file:text-cyan-300 hover:file:bg-cyan-500/30" />
           <input type="hidden" id="item-image-url" />
           <div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
         </div>
