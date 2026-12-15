@@ -109,7 +109,7 @@ async function loadProfileData() {
     const res = await fetch('/api/profile');
     if (!res.ok) return;
     const p = await res.json();
-    if (!p || !p.name) return;
+    if (!p || Object.keys(p).length === 0) return;
     currentProfile = p;
 
     if (p.avatar_url && document.getElementById('hero-avatar')) document.getElementById('hero-avatar').src = p.avatar_url;
@@ -177,16 +177,34 @@ async function uploadImageToR2(file) {
 async function uploadProfileAvatar(event) {
   const file = event.target.files[0];
   if (!file) return;
+  const avatarImg = document.getElementById('hero-avatar');
   try {
-    const avatarImg = document.getElementById('hero-avatar');
     avatarImg.style.opacity = '0.5';
     const imageUrl = await uploadImageToR2(file);
     avatarImg.src = imageUrl;
-    avatarImg.style.opacity = '1';
 
-    // Save new avatar URL to profile DB
-    const updated = { ...currentProfile, avatar_url: imageUrl };
-    await fetch('/api/profile', {
+    // දැනට screen එකේ තියෙන default texts ටිකත් එක්කම save කරනවා
+    const updated = {
+      avatar_url: imageUrl,
+      badge: currentProfile.badge || document.getElementById('hero-badge').textContent.trim(),
+      name: currentProfile.name || document.getElementById('hero-name').textContent.trim(),
+      bio: currentProfile.bio || document.getElementById('hero-bio').textContent.trim(),
+      location: currentProfile.location || document.getElementById('hero-location').textContent.trim(),
+      stat1_val: currentProfile.stat1_val || document.getElementById('stat1-val').textContent.trim(),
+      stat1_lbl: currentProfile.stat1_lbl || document.getElementById('stat1-lbl').textContent.trim(),
+      stat2_val: currentProfile.stat2_val || document.getElementById('stat2-val').textContent.trim(),
+      stat2_lbl: currentProfile.stat2_lbl || document.getElementById('stat2-lbl').textContent.trim(),
+      stat3_val: currentProfile.stat3_val || document.getElementById('stat3-val').textContent.trim(),
+      stat3_lbl: currentProfile.stat3_lbl || document.getElementById('stat3-lbl').textContent.trim(),
+      academics_desc: currentProfile.academics_desc || document.getElementById('card-academics-desc').textContent.trim(),
+      sports_desc: currentProfile.sports_desc || document.getElementById('card-sports-desc').textContent.trim(),
+      creative_desc: currentProfile.creative_desc || document.getElementById('card-creative-desc').textContent.trim(),
+      email: currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', ''),
+      github: currentProfile.github || document.getElementById('hero-github').href,
+      linkedin: currentProfile.linkedin || document.getElementById('hero-linkedin').href,
+    };
+
+    const res = await fetch('/api/profile', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -194,9 +212,12 @@ async function uploadProfileAvatar(event) {
       },
       body: JSON.stringify(updated)
     });
+    if (!res.ok) throw new Error('Failed to save photo to database');
     currentProfile = updated;
   } catch (err) {
     alert('Error uploading photo: ' + err.message);
+  } finally {
+    avatarImg.style.opacity = '1';
   }
 }
 
