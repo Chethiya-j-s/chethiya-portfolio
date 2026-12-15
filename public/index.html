@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chethiya Senarathna — Personal Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <!-- Admin Status Floating Bar (Admin Login වුණාම විතරක් පේනවා) -->
+  <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 border border-cyan-400/40 shadow-[0_0_25px_rgba(34,211,238,0.25)]">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    <span class="text-xs font-medium text-white">Admin Mode</span>
+    <button onclick="openProfileEditor()" class="text-xs px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 transition">
+      Edit Home Intro
+    </button>
+    <button onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 hover:bg-red-500/30 transition">
+      Exit
+    </button>
+  </div>
+
+  <!-- Floating Glass Navigation (100% Clean for Public) -->
+  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
+    <div class="glass-pill rounded-full px-6 py-3 flex items-center justify-between text-sm">
+      <a href="index.html" class="font-display font-bold tracking-tight text-white flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]"></span>
+        CS.
+      </a>
+      <div class="flex items-center gap-5 sm:gap-7 text-slate-300 font-medium">
+        <a href="index.html" class="text-white">Home</a>
+        <a href="academics.html" class="hover:text-white transition">Academics</a>
+        <a href="sports.html" class="hover:text-white transition">Sports</a>
+        <a href="creative.html" class="hover:text-white transition">Creative</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-5 pt-32 pb-24">
+
+    <!-- Hero Section -->
+    <section class="mb-14 reveal flex flex-col-reverse md:flex-row items-start md:items-center justify-between gap-8">
+      <div class="flex-1">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-cyan-300 mb-5">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span id="hero-badge">University of Moratuwa • ENTC Undergraduate</span>
+        </div>
+        
+        <h1 class="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white leading-[1.1] mb-5">
+          Hi, I'm <span id="hero-name" class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-300">Chethiya Senarathna</span>.
+        </h1>
+        
+        <p id="hero-bio" class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed mb-8 font-light">
+          Electronic & Telecommunication Engineering undergraduate, competitive volleyball spiker, vocalist, and student organizer. Building hardware-software systems by day, chasing spikes and harmonies by evening.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3.5">
+          <a href="#explore" class="px-6 py-3 rounded-full bg-white text-slate-950 font-semibold text-sm hover:bg-cyan-50 transition shadow-[0_0_25px_rgba(255,255,255,0.25)]">
+            Explore My World
+          </a>
+          <a id="hero-email" href="mailto:hello@chethiya.dev" class="liquid-glass px-6 py-3 rounded-full text-sm font-medium text-white">
+            Get in Touch
+          </a>
+          <button onclick="openProfileEditor()" class="admin-only hidden items-center gap-1.5 px-4 py-3 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/30 transition">
+            ✏️ Edit Intro & Stats
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile Photo Frame (Admin Mode එකේදී click කරලා photo change කළ හැක) -->
+      <div class="relative shrink-0 group">
+        <div class="w-32 h-32 sm:w-44 sm:h-44 rounded-full p-1.5 liquid-glass relative overflow-hidden">
+          <img id="hero-avatar" src="https://ui-avatars.com/api/?name=Chethiya+Senarathna&background=0f172a&color=38bdf8&size=256" alt="Profile Photo" class="w-full h-full object-cover rounded-full" />
+          
+          <!-- Admin Photo Upload Overlay -->
+          <label for="avatar-upload-input" class="admin-only hidden absolute inset-0 bg-black/65 backdrop-blur-sm flex-col items-center justify-center text-xs text-white font-medium cursor-pointer rounded-full opacity-90 hover:opacity-100 transition">
+            <span>📷 Change Photo</span>
+          </label>
+          <input type="file" id="avatar-upload-input" accept="image/*" class="hidden" onchange="uploadProfileAvatar(event)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Grid Navigation -->
+    <section id="explore" class="mb-16 reveal">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="font-display text-xl font-semibold text-white tracking-tight">Perspectives</h2>
+        <span class="text-xs text-slate-400">Select a space to dive deeper</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        <a href="academics.html" class="liquid-glass rounded-3xl p-7 md:col-span-7 flex flex-col justify-between min-h-[220px] group">
+          <div class="flex justify-between items-start">
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-300 border border-blue-400/20">Engineering & Tech</span>
+            <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
+          </div>
+          <div class="mt-8">
+            <h3 class="font-display text-2xl font-bold text-white mb-2">Academics & Projects</h3>
+            <p id="card-academics-desc" class="text-sm text-slate-300 leading-relaxed">Embedded systems, NILM smart energy monitoring, Python/C++ builds, and academic milestones at UoM ENTC.</p>
+          </div>
+        </a>
+
+        <a href="sports.html" class="liquid-glass rounded-3xl p-7 md:col-span-5 flex flex-col justify-between min-h-[220px] group">
+          <div class="flex justify-between items-start">
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/20">Athletics</span>
+            <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
+          </div>
+          <div class="mt-8">
+            <h3 class="font-display text-2xl font-bold text-white mb-2">Volleyball</h3>
+            <p id="card-sports-desc" class="text-sm text-slate-300 leading-relaxed">University indoor & beach volleyball journey, tournament highlights, and court moments.</p>
+          </div>
+        </a>
+
+        <a href="creative.html" class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[200px] group">
+          <div class="flex justify-between items-start">
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300 border border-purple-400/20">Arts & Community</span>
+            <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
+          </div>
+          <div class="mt-6">
+            <h3 class="font-display text-xl font-bold text-white mb-2">Music, Stage & Volunteering</h3>
+            <p id="card-creative-desc" class="text-sm text-slate-300 leading-relaxed">Vocal covers, live audio mixing, stage drama, and community teaching initiatives.</p>
+          </div>
+        </a>
+
+        <!-- Quick Snapshot Card -->
+        <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[200px]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Quick Snapshot</span>
+            <span id="hero-location" class="text-xs text-cyan-300">Colombo / Moratuwa, LK</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 my-4 text-center">
+            <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+              <div id="stat1-val" class="font-display text-xl font-bold text-white">4.00</div>
+              <div id="stat1-lbl" class="text-[11px] text-slate-400 mt-0.5">Sem 1 GPA</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+              <div id="stat2-val" class="font-display text-xl font-bold text-white">ENTC</div>
+              <div id="stat2-lbl" class="text-[11px] text-slate-400 mt-0.5">UoM '25</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+              <div id="stat3-val" class="font-display text-xl font-bold text-white">24</div>
+              <div id="stat3-lbl" class="text-[11px] text-slate-400 mt-0.5">A/L Island Rank</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-slate-300">
+            <a id="hero-github" href="https://github.com" target="_blank" class="hover:text-cyan-300 transition">GitHub ↗</a>
+            <a id="hero-linkedin" href="https://linkedin.com" target="_blank" class="hover:text-cyan-300 transition">LinkedIn ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Highlights Feed -->
+    <section class="reveal">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="font-display text-xl font-semibold text-white tracking-tight">Recent Highlights</h2>
+          <span class="text-xs text-slate-400">Click any card for full story</span>
+        </div>
+        <!-- Admin Add Item Button -->
+        <button onclick="openItemEditor()" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition shadow-lg">
+          + Add New Item
+        </button>
+      </div>
+      <div id="highlights-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+  </main>
+
+  <!-- 1. Hybrid Glass Article Viewer Modal -->
+  <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md">
+    <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 relative border border-white/20 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
+        <span id="modal-category" class="px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/20">Category</span>
+        <div class="flex items-center gap-2">
+          <button onclick="copyPostLink()" id="copy-link-btn" class="px-3 py-1.5 rounded-full text-xs bg-white/10 hover:bg-white/20 text-slate-200 transition">Copy Link</button>
+          <a id="open-full-page-btn" href="#" class="px-3 py-1.5 rounded-full text-xs bg-white/10 hover:bg-white/20 text-slate-200 transition">Full Page ↗</a>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-red-500/30 text-white flex items-center justify-center transition">✕</button>
+        </div>
+      </div>
+
+      <div id="modal-image-wrap" class="hidden mb-6 rounded-2xl overflow-hidden border border-white/10">
+        <img id="modal-image" src="" alt="" class="w-full max-h-72 object-cover" />
+      </div>
+
+      <h2 id="modal-title" class="font-display text-2xl sm:text-3xl font-bold text-white mb-2"></h2>
+      <p id="modal-date" class="text-xs text-slate-400 mb-6"></p>
+      <div id="modal-body" class="text-slate-200 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line"></div>
+
+      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10">
+        <a id="modal-external-link" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition">
+          View Project / Certificate ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Secret Admin Login Modal (?admin or Ctrl+Shift+L) -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-pill rounded-3xl max-w-sm w-full p-7 border border-white/20">
+      <div class="flex justify-between items-center mb-5">
+        <h3 class="font-display text-lg font-bold text-white">Admin Access</h3>
+        <button onclick="closeAdminLogin()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitAdminLogin(event)" class="space-y-4">
+        <input type="password" id="admin-password-input" placeholder="Enter Admin Password" required
+          class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-sm focus:outline-none focus:border-cyan-400" />
+        <p id="admin-login-error" class="text-xs text-red-400 hidden"></p>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-sm hover:bg-cyan-300 transition">
+          Unlock Edit Mode
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. In-Place Home Profile Customizer Modal -->
+  <div id="profile-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
+      <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
+        <h3 class="font-display text-xl font-bold text-white">Customize Home Page</h3>
+        <button onclick="closeProfileEditor()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
+      </div>
+      <form onsubmit="saveProfileChanges(event)" class="space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Top Status Badge</label>
+            <input type="text" id="edit-badge" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Display Name</label>
+            <input type="text" id="edit-name" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Intro Bio Paragraph</label>
+          <textarea id="edit-bio" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Stat 1 Value & Label</label>
+            <input type="text" id="edit-stat1-val" placeholder="4.00" class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-white mb-1.5" />
+            <input type="text" id="edit-stat1-lbl" placeholder="Sem 1 GPA" class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Stat 2 Value & Label</label>
+            <input type="text" id="edit-stat2-val" placeholder="ENTC" class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-white mb-1.5" />
+            <input type="text" id="edit-stat2-lbl" placeholder="UoM '25" class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Stat 3 Value & Label</label>
+            <input type="text" id="edit-stat3-val" placeholder="24" class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-white mb-1.5" />
+            <input type="text" id="edit-stat3-lbl" placeholder="A/L Rank" class="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-xs" />
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <label class="text-xs text-slate-400 block">Bento Card Descriptions</label>
+          <input type="text" id="edit-academics-desc" placeholder="Academics card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+          <input type="text" id="edit-sports-desc" placeholder="Sports card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+          <input type="text" id="edit-creative-desc" placeholder="Creative card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Location</label>
+            <input type="text" id="edit-location" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Contact Email</label>
+            <input type="email" id="edit-email" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">GitHub URL</label>
+            <input type="url" id="edit-github" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">LinkedIn URL</label>
+            <input type="url" id="edit-linkedin" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+          </div>
+        </div>
+
+        <button type="submit" id="save-profile-btn" class="w-full py-3 rounded-2xl bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 transition mt-2">
+          Save All Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. In-Place Add / Edit Item Modal (Projects, Certificates, Sports, Music, Blog) -->
+  <div id="item-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-pill rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
+      <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
+        <h3 id="item-editor-heading" class="font-display text-xl font-bold text-white">Add New Entry</h3>
+        <button onclick="closeItemEditor()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
+      </div>
+      <form onsubmit="savePortfolioItem(event)" class="space-y-4 text-sm">
+        <input type="hidden" id="item-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Category (Page)</label>
+            <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white">
+              <option value="Projects">Academics & Projects</option>
+              <option value="Certificates">Certificates & Awards</option>
+              <option value="Sports">Sports & Volleyball</option>
+              <option value="Creative">Music, Drama & Volunteering</option>
+              <option value="Blog">Blog / Article</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Date / Year</label>
+            <input type="text" id="item-date" placeholder="e.g. Dec 2026" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Title</label>
+          <input type="text" id="item-title" required placeholder="Project or Achievement Title" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Short Summary (Card එකේ පේන කෙටි විස්තරය)</label>
+          <textarea id="item-summary" rows="2" required placeholder="2-line intro shown on the summary card..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Full Detailed Story (Click කළාම open වෙන සම්පූර්ණ විස්තරය)</label>
+          <textarea id="item-content" rows="5" required placeholder="Full article, technical details, or story..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Cover Image / Certificate Photo (Optional)</label>
+          <input type="file" id="item-image-file" accept="image/*" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-white/10 file:text-white hover:file:bg-white/20" />
+          <input type="hidden" id="item-image-url" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">External Link (GitHub / Certificate URL - Optional)</label>
+          <input type="url" id="item-link" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" />
+        </div>
+
+        <button type="submit" id="save-item-btn" class="w-full py-3 rounded-2xl bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 transition">
+          Publish Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script>
+    loadProfileData();
+    loadPortfolioItems('highlights-grid', 'all', 6);
+  </script>
+</body>
+</html>

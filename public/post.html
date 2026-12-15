@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Story — Chethiya Senarathna</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'] } } }
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen antialiased">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <main class="max-w-3xl mx-auto px-5 pt-16 pb-24">
+    <a href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass text-xs text-slate-200 mb-8">
+      ← Back to Home
+    </a>
+
+    <article id="post-container" class="liquid-glass rounded-3xl p-7 sm:p-10">
+      <div class="animate-pulse space-y-4">
+        <div class="h-4 w-24 bg-white/10 rounded"></div>
+        <div class="h-8 w-3/4 bg-white/10 rounded"></div>
+        <div class="h-32 w-full bg-white/5 rounded"></div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    async function loadSinglePost() {
+      const id = new URLSearchParams(window.location.search).get('id');
+      const container = document.getElementById('post-container');
+      if (!id) {
+        container.innerHTML = '<p class="text-slate-400">Post not found.</p>';
+        return;
+      }
+      try {
+        const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`);
+        const data = await res.json();
+        const item = data.item;
+        if (!item) throw new Error('Not found');
+
+        document.title = `${item.title} — Chethiya Senarathna`;
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-6">
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/20">${item.category}</span>
+            <span class="text-xs text-slate-400">${item.date || ''}</span>
+          </div>
+          ${item.image_url ? `<div class="mb-8 rounded-2xl overflow-hidden border border-white/10"><img src="${item.image_url}" alt="${item.title}" class="w-full max-h-96 object-cover"></div>` : ''}
+          <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${item.title}</h1>
+          <div class="text-slate-200 text-base leading-relaxed space-y-4 whitespace-pre-line">${item.content || item.summary}</div>
+          ${item.link ? `<div class="mt-8 pt-6 border-t border-white/10"><a href="${item.link}" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition">View Project / Certificate ↗</a></div>` : ''}
+        `;
+      } catch (e) {
+        container.innerHTML = '<p class="text-slate-400">Could not load this entry.</p>';
+      }
+    }
+    loadSinglePost();
+  </script>
+</body>
+</html>
