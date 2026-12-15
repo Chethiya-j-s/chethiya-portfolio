@@ -130,7 +130,7 @@
         <span class="text-xs text-slate-400">Select a space to dive deeper</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+      <div id="perspectives-bento-grid" class="grid grid-cols-1 md:grid-cols-12 gap-5">
         <a href="academics.html" class="liquid-glass rounded-3xl p-7 md:col-span-7 flex flex-col justify-between min-h-[220px] group">
           <div class="flex justify-between items-start">
             <span class="px-3 py-1 rounded-full text-xs font-medium bg-blue-500/20 text-blue-300 border border-blue-400/20">Engineering & Tech</span>
@@ -297,11 +297,15 @@
           </div>
         </div>
 
-        <div class="space-y-2.5">
-          <label class="text-xs text-slate-400 block">Bento Card Descriptions</label>
-          <input type="text" id="edit-academics-desc" placeholder="Academics card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
-          <input type="text" id="edit-sports-desc" placeholder="Sports card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
-          <input type="text" id="edit-creative-desc" placeholder="Creative card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+        <!-- Dynamic Perspectives Bento Boxes Manager -->
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-cyan-300 uppercase tracking-wider">Perspectives Bento Boxes</label>
+            <button type="button" onclick="addPerspectiveBoxField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition">
+              + Add New Box
+            </button>
+          </div>
+          <div id="perspectives-editor-list" class="space-y-3"></div>
         </div>
 
         <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">

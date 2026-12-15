@@ -3,6 +3,7 @@
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY,
   avatar_url TEXT,
+  perspectives TEXT,
   cv_url TEXT,
   badge TEXT,
   name TEXT,

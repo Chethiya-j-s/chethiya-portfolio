@@ -5,6 +5,38 @@ let activeContainerId = 'highlights-grid';
 let activeCategoryFilter = 'all';
 let activeLimit = 6;
 
+const defaultPerspectives = [
+  {
+    badge: 'Engineering & Tech',
+    title: 'Academics & Projects',
+    desc: 'Embedded systems, NILM smart energy monitoring, Python/C++ builds, and academic milestones at UoM ENTC.',
+    link: 'academics.html',
+    color: 'blue'
+  },
+  {
+    badge: 'Athletics',
+    title: 'Volleyball',
+    desc: 'University indoor & beach volleyball journey, tournament highlights, and court moments.',
+    link: 'sports.html',
+    color: 'amber'
+  },
+  {
+    badge: 'Arts & Community',
+    title: 'Music, Stage & Volunteering',
+    desc: 'Vocal covers, live audio mixing, stage drama, and community teaching initiatives.',
+    link: 'creative.html',
+    color: 'purple'
+  }
+];
+
+const colorStyles = {
+  blue:    { badge: 'bg-blue-500/20 text-blue-300 border-blue-400/20', grad: 'from-blue-500/10 to-cyan-500/5' },
+  amber:   { badge: 'bg-amber-500/20 text-amber-300 border-amber-400/20', grad: 'from-amber-500/10 to-orange-500/5' },
+  purple:  { badge: 'bg-purple-500/20 text-purple-300 border-purple-400/20', grad: 'from-purple-500/10 to-pink-500/5' },
+  emerald: { badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/20', grad: 'from-emerald-500/10 to-teal-500/5' },
+  rose:    { badge: 'bg-rose-500/20 text-rose-300 border-rose-400/20', grad: 'from-rose-500/10 to-red-500/5' }
+};
+
 const fallbackItems = [
   {
     id: 'demo-1',
@@ -57,7 +89,6 @@ function closeAdminLogin() {
   if (!modal) return;
   modal.classList.add('hidden');
   modal.classList.remove('flex');
-  // Remove ?admin from URL
   if (window.location.search.includes('admin')) {
     history.replaceState({}, '', window.location.pathname);
   }
@@ -102,33 +133,158 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+// ================= DYNAMIC PERSPECTIVES BENTO GRID =================
+
+function getPerspectivesList() {
+  if (currentProfile && currentProfile.perspectives) {
+    try {
+      const parsed = JSON.parse(currentProfile.perspectives);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (e) {}
+  }
+  return defaultPerspectives;
+}
+
+function renderPerspectivesBento() {
+  const grid = document.getElementById('perspectives-bento-grid');
+  if (!grid) return;
+
+  const list = getPerspectivesList();
+  const cardsHtml = list.map((box, idx) => {
+    const st = colorStyles[box.color] || colorStyles.blue;
+    // පළවෙනි box 2ට පොඩි Bento asymmetry (7/5) එකක් දෙනවා default 3ක් තියෙනකොට
+    let colSpan = 'md:col-span-6';
+    if (list.length === 3) {
+      if (idx === 0) colSpan = 'md:col-span-7';
+      else if (idx === 1) colSpan = 'md:col-span-5';
+    }
+
+    return `
+      <a href="${box.link || '#'}" class="liquid-glass rounded-3xl p-7 ${colSpan} flex flex-col justify-between min-h-[210px] group bg-gradient-to-br ${st.grad}">
+        <div class="flex justify-between items-start">
+          <span class="px-3 py-1 rounded-full text-xs font-medium ${st.badge} border">${box.badge}</span>
+          <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
+        </div>
+        <div class="mt-8">
+          <h3 class="font-display text-2xl font-bold text-white mb-2">${box.title}</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">${box.desc}</p>
+        </div>
+      </a>
+    `;
+  }).join('');
+
+  const snapshotHtml = `
+    <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[210px]">
+      <div class="flex items-center justify-between">
+        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Quick Snapshot</span>
+        <span id="hero-location" class="text-xs text-cyan-300">${currentProfile.location || 'Colombo / Moratuwa, LK'}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-3 my-4 text-center">
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+          <div id="stat1-val" class="font-display text-xl font-bold text-white">${currentProfile.stat1_val || '4.00'}</div>
+          <div id="stat1-lbl" class="text-[11px] text-slate-400 mt-0.5">${currentProfile.stat1_lbl || 'Sem 1 GPA'}</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+          <div id="stat2-val" class="font-display text-xl font-bold text-white">${currentProfile.stat2_val || 'ENTC'}</div>
+          <div id="stat2-lbl" class="text-[11px] text-slate-400 mt-0.5">${currentProfile.stat2_lbl || "UoM '25"}</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
+          <div id="stat3-val" class="font-display text-xl font-bold text-white">${currentProfile.stat3_val || '24'}</div>
+          <div id="stat3-lbl" class="text-[11px] text-slate-400 mt-0.5">${currentProfile.stat3_lbl || 'A/L Island Rank'}</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-xs text-slate-300">
+        <a id="hero-github" href="${currentProfile.github || 'https://github.com'}" target="_blank" class="hover:text-cyan-300 transition">GitHub ↗</a>
+        <a id="hero-linkedin" href="${currentProfile.linkedin || 'https://linkedin.com'}" target="_blank" class="hover:text-cyan-300 transition">LinkedIn ↗</a>
+      </div>
+    </div>
+  `;
+
+  grid.innerHTML = cardsHtml + snapshotHtml;
+}
+
+function renderPerspectivesEditorList(list) {
+  const container = document.getElementById('perspectives-editor-list');
+  if (!container) return;
+
+  container.innerHTML = list.map((box, index) => `
+    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-white/15 space-y-2.5 perspective-editor-row">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold text-slate-400">Box #${index + 1}</span>
+        <button type="button" onclick="removePerspectiveBoxField(this)" class="text-xs text-red-400 hover:text-red-300">🗑️ Remove</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" placeholder="Badge (e.g. Leadership)" value="${box.badge || ''}" class="p-badge px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <select class="p-color px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white text-xs">
+          <option value="blue" ${box.color === 'blue' ? 'selected' : ''}>Blue Theme</option>
+          <option value="amber" ${box.color === 'amber' ? 'selected' : ''}>Amber / Gold Theme</option>
+          <option value="purple" ${box.color === 'purple' ? 'selected' : ''}>Purple Theme</option>
+          <option value="emerald" ${box.color === 'emerald' ? 'selected' : ''}>Emerald Green Theme</option>
+          <option value="rose" ${box.color === 'rose' ? 'selected' : ''}>Rose Pink Theme</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" placeholder="Box Title" value="${box.title || ''}" class="p-title px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="Page Link (e.g. creative.html)" value="${box.link || ''}" class="p-link px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      </div>
+      <textarea rows="2" placeholder="Short description..." class="p-desc w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required>${box.desc || ''}</textarea>
+    </div>
+  `).join('');
+}
+
+function addPerspectiveBoxField() {
+  const current = collectPerspectivesFromEditor();
+  current.push({
+    badge: 'New Space',
+    title: 'New Perspective',
+    desc: 'Short description about this area.',
+    link: 'creative.html',
+    color: 'emerald'
+  });
+  renderPerspectivesEditorList(current);
+}
+
+function removePerspectiveBoxField(btn) {
+  const rows = document.querySelectorAll('.perspective-editor-row');
+  if (rows.length <= 1) {
+    alert('At least one perspective box is required.');
+    return;
+  }
+  btn.closest('.perspective-editor-row').remove();
+}
+
+function collectPerspectivesFromEditor() {
+  const rows = document.querySelectorAll('.perspective-editor-row');
+  return Array.from(rows).map(row => ({
+    badge: row.querySelector('.p-badge').value.trim(),
+    color: row.querySelector('.p-color').value,
+    title: row.querySelector('.p-title').value.trim(),
+    link: row.querySelector('.p-link').value.trim(),
+    desc: row.querySelector('.p-desc').value.trim()
+  }));
+}
+
 // ================= HOME PROFILE & AVATAR CUSTOMIZER =================
 
 async function loadProfileData() {
   try {
     const res = await fetch('/api/profile');
-    if (!res.ok) return;
+    if (!res.ok) {
+      renderPerspectivesBento();
+      return;
+    }
     const p = await res.json();
-    if (!p || Object.keys(p).length === 0) return;
+    if (!p || Object.keys(p).length === 0) {
+      renderPerspectivesBento();
+      return;
+    }
     currentProfile = p;
 
     if (p.avatar_url && document.getElementById('hero-avatar')) document.getElementById('hero-avatar').src = p.avatar_url;
     if (p.badge && document.getElementById('hero-badge')) document.getElementById('hero-badge').textContent = p.badge;
     if (p.name && document.getElementById('hero-name')) document.getElementById('hero-name').textContent = p.name;
     if (p.bio && document.getElementById('hero-bio')) document.getElementById('hero-bio').textContent = p.bio;
-    if (p.location && document.getElementById('hero-location')) document.getElementById('hero-location').textContent = p.location;
-    if (p.academics_desc && document.getElementById('card-academics-desc')) document.getElementById('card-academics-desc').textContent = p.academics_desc;
-    if (p.sports_desc && document.getElementById('card-sports-desc')) document.getElementById('card-sports-desc').textContent = p.sports_desc;
-    if (p.creative_desc && document.getElementById('card-creative-desc')) document.getElementById('card-creative-desc').textContent = p.creative_desc;
-    if (p.stat1_val) document.getElementById('stat1-val').textContent = p.stat1_val;
-    if (p.stat1_lbl) document.getElementById('stat1-lbl').textContent = p.stat1_lbl;
-    if (p.stat2_val) document.getElementById('stat2-val').textContent = p.stat2_val;
-    if (p.stat2_lbl) document.getElementById('stat2-lbl').textContent = p.stat2_lbl;
-    if (p.stat3_val) document.getElementById('stat3-val').textContent = p.stat3_val;
-    if (p.stat3_lbl) document.getElementById('stat3-lbl').textContent = p.stat3_lbl;
-    if (p.email) document.getElementById('hero-email').href = `mailto:${p.email}`;
-    if (p.github) document.getElementById('hero-github').href = p.github;
-    if (p.linkedin) document.getElementById('hero-linkedin').href = p.linkedin;
+    if (p.email && document.getElementById('hero-email')) document.getElementById('hero-email').href = `mailto:${p.email}`;
 
     const cvBtn = document.getElementById('hero-cv-btn');
     if (cvBtn && p.cv_url) {
@@ -136,28 +292,30 @@ async function loadProfileData() {
       cvBtn.classList.remove('hidden');
     }
 
-  } catch (e) {}
+    renderPerspectivesBento();
+  } catch (e) {
+    renderPerspectivesBento();
+  }
 }
 
 function openProfileEditor() {
-  document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge').textContent;
-  document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name').textContent;
-  document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio').textContent;
-  document.getElementById('edit-stat1-val').value = currentProfile.stat1_val || document.getElementById('stat1-val').textContent;
-  document.getElementById('edit-stat1-lbl').value = currentProfile.stat1_lbl || document.getElementById('stat1-lbl').textContent;
-  document.getElementById('edit-stat2-val').value = currentProfile.stat2_val || document.getElementById('stat2-val').textContent;
-  document.getElementById('edit-stat2-lbl').value = currentProfile.stat2_lbl || document.getElementById('stat2-lbl').textContent;
-  document.getElementById('edit-stat3-val').value = currentProfile.stat3_val || document.getElementById('stat3-val').textContent;
-  document.getElementById('edit-stat3-lbl').value = currentProfile.stat3_lbl || document.getElementById('stat3-lbl').textContent;
-  document.getElementById('edit-academics-desc').value = currentProfile.academics_desc || document.getElementById('card-academics-desc').textContent;
-  document.getElementById('edit-sports-desc').value = currentProfile.sports_desc || document.getElementById('card-sports-desc').textContent;
-  document.getElementById('edit-creative-desc').value = currentProfile.creative_desc || document.getElementById('card-creative-desc').textContent;
-  document.getElementById('edit-location').value = currentProfile.location || document.getElementById('hero-location').textContent;
-  document.getElementById('edit-email').value = currentProfile.email || 'hello@chethiya.dev';
-  document.getElementById('edit-github').value = currentProfile.github || 'https://github.com';
-  document.getElementById('edit-linkedin').value = currentProfile.linkedin || 'https://linkedin.com';
+  document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge').textContent.trim();
+  document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name').textContent.trim();
+  document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio').textContent.trim();
+  document.getElementById('edit-stat1-val').value = currentProfile.stat1_val || document.getElementById('stat1-val').textContent.trim();
+  document.getElementById('edit-stat1-lbl').value = currentProfile.stat1_lbl || document.getElementById('stat1-lbl').textContent.trim();
+  document.getElementById('edit-stat2-val').value = currentProfile.stat2_val || document.getElementById('stat2-val').textContent.trim();
+  document.getElementById('edit-stat2-lbl').value = currentProfile.stat2_lbl || document.getElementById('stat2-lbl').textContent.trim();
+  document.getElementById('edit-stat3-val').value = currentProfile.stat3_val || document.getElementById('stat3-val').textContent.trim();
+  document.getElementById('edit-stat3-lbl').value = currentProfile.stat3_lbl || document.getElementById('stat3-lbl').textContent.trim();
+  document.getElementById('edit-location').value = currentProfile.location || document.getElementById('hero-location').textContent.trim();
+  document.getElementById('edit-email').value = currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', '');
+  document.getElementById('edit-github').value = currentProfile.github || document.getElementById('hero-github').href;
+  document.getElementById('edit-linkedin').value = currentProfile.linkedin || document.getElementById('hero-linkedin').href;
   document.getElementById('edit-cv-file').value = '';
   document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
+
+  renderPerspectivesEditorList(getPerspectivesList());
 
   const modal = document.getElementById('profile-editor-modal');
   modal.classList.remove('hidden');
@@ -194,9 +352,9 @@ async function uploadProfileAvatar(event) {
     const imageUrl = await uploadImageToR2(file, 'profile');
     avatarImg.src = imageUrl;
 
-    // දැනට screen එකේ තියෙන default texts ටිකත් එක්කම save කරනවා
     const updated = {
       avatar_url: imageUrl,
+      cv_url: currentProfile.cv_url || '',
       badge: currentProfile.badge || document.getElementById('hero-badge').textContent.trim(),
       name: currentProfile.name || document.getElementById('hero-name').textContent.trim(),
       bio: currentProfile.bio || document.getElementById('hero-bio').textContent.trim(),
@@ -207,12 +365,13 @@ async function uploadProfileAvatar(event) {
       stat2_lbl: currentProfile.stat2_lbl || document.getElementById('stat2-lbl').textContent.trim(),
       stat3_val: currentProfile.stat3_val || document.getElementById('stat3-val').textContent.trim(),
       stat3_lbl: currentProfile.stat3_lbl || document.getElementById('stat3-lbl').textContent.trim(),
-      academics_desc: currentProfile.academics_desc || document.getElementById('card-academics-desc').textContent.trim(),
-      sports_desc: currentProfile.sports_desc || document.getElementById('card-sports-desc').textContent.trim(),
-      creative_desc: currentProfile.creative_desc || document.getElementById('card-creative-desc').textContent.trim(),
+      academics_desc: currentProfile.academics_desc || '',
+      sports_desc: currentProfile.sports_desc || '',
+      creative_desc: currentProfile.creative_desc || '',
       email: currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', ''),
       github: currentProfile.github || document.getElementById('hero-github').href,
       linkedin: currentProfile.linkedin || document.getElementById('hero-linkedin').href,
+      perspectives: currentProfile.perspectives || JSON.stringify(defaultPerspectives)
     };
 
     const res = await fetch('/api/profile', {
@@ -245,6 +404,8 @@ async function saveProfileChanges(e) {
       cvUrl = await uploadImageToR2(cvFile, 'cv');
     }
 
+    const updatedPerspectives = collectPerspectivesFromEditor();
+
     const payload = {
       avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
       cv_url: cvUrl,
@@ -257,13 +418,14 @@ async function saveProfileChanges(e) {
       stat2_lbl: document.getElementById('edit-stat2-lbl').value,
       stat3_val: document.getElementById('edit-stat3-val').value,
       stat3_lbl: document.getElementById('edit-stat3-lbl').value,
-      academics_desc: document.getElementById('edit-academics-desc').value,
-      sports_desc: document.getElementById('edit-sports-desc').value,
-      creative_desc: document.getElementById('edit-creative-desc').value,
+      academics_desc: updatedPerspectives[0]?.desc || '',
+      sports_desc: updatedPerspectives[1]?.desc || '',
+      creative_desc: updatedPerspectives[2]?.desc || '',
       location: document.getElementById('edit-location').value,
       email: document.getElementById('edit-email').value,
       github: document.getElementById('edit-github').value,
       linkedin: document.getElementById('edit-linkedin').value,
+      perspectives: JSON.stringify(updatedPerspectives)
     };
 
     const res = await fetch('/api/profile', {
@@ -286,7 +448,6 @@ async function saveProfileChanges(e) {
 
 // ================= ITEMS (PROJECTS, CERTIFICATES, SPORTS, ETC.) =================
 
-// Load items (category = 'all' හෝ 'Sports' හෝ 'Projects,Certificates')
 async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   activeContainerId = containerId;
   activeCategoryFilter = category;
@@ -518,7 +679,6 @@ document.addEventListener('DOMContentLoaded', () => {
   checkAdminState();
   initScrollReveal();
 
-  // Check if URL has ?admin
   if (window.location.search.includes('admin') && !getAdminToken()) {
     openAdminLogin();
   }
