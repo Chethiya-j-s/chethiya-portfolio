@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chethiya Senarathna — Personal Hub</title>
-  
+
 
   <!-- SEO & Social Media Preview (Open Graph) -->
   <meta name="description" content="Electronic & Telecommunication Engineering undergraduate at University of Moratuwa, competitive volleyball spiker, vocalist, and student organizer." />
@@ -99,6 +99,9 @@
           </a>
           <a id="hero-email" href="mailto:hello@chethiya.dev" class="liquid-glass px-6 py-3 rounded-full text-sm font-medium text-white">
             Get in Touch
+          </a>
+          <a id="hero-cv-btn" href="#" target="_blank" download="Chethiya_Senarathna_CV.pdf" class="hidden liquid-glass px-6 py-3 rounded-full text-sm font-medium text-cyan-300 border-cyan-400/30 hover:border-cyan-300">
+            ↓ Download CV
           </a>
           <button onclick="openProfileEditor()" class="admin-only hidden items-center gap-1.5 px-4 py-3 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/30 transition">
             ✏️ Edit Intro & Stats
@@ -299,6 +302,12 @@
           <input type="text" id="edit-academics-desc" placeholder="Academics card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
           <input type="text" id="edit-sports-desc" placeholder="Sports card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
           <input type="text" id="edit-creative-desc" placeholder="Creative card description" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" />
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+          <label class="text-xs text-cyan-300 font-medium block mb-1.5">Upload / Update CV (PDF)</label>
+          <input type="file" id="edit-cv-file" accept=".pdf" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-cyan-500/20 file:text-cyan-300 hover:file:bg-cyan-500/30" />
+          <p id="current-cv-status" class="text-[11px] text-slate-400 mt-1.5"></p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

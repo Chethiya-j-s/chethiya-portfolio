@@ -129,6 +129,13 @@ async function loadProfileData() {
     if (p.email) document.getElementById('hero-email').href = `mailto:${p.email}`;
     if (p.github) document.getElementById('hero-github').href = p.github;
     if (p.linkedin) document.getElementById('hero-linkedin').href = p.linkedin;
+
+    const cvBtn = document.getElementById('hero-cv-btn');
+    if (cvBtn && p.cv_url) {
+      cvBtn.href = p.cv_url;
+      cvBtn.classList.remove('hidden');
+    }
+
   } catch (e) {}
 }
 
@@ -149,6 +156,8 @@ function openProfileEditor() {
   document.getElementById('edit-email').value = currentProfile.email || 'hello@chethiya.dev';
   document.getElementById('edit-github').value = currentProfile.github || 'https://github.com';
   document.getElementById('edit-linkedin').value = currentProfile.linkedin || 'https://linkedin.com';
+  document.getElementById('edit-cv-file').value = '';
+  document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
 
   const modal = document.getElementById('profile-editor-modal');
   modal.classList.remove('hidden');
@@ -226,27 +235,35 @@ async function saveProfileChanges(e) {
   const btn = document.getElementById('save-profile-btn');
   btn.textContent = 'Saving...';
 
-  const payload = {
-    avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
-    badge: document.getElementById('edit-badge').value,
-    name: document.getElementById('edit-name').value,
-    bio: document.getElementById('edit-bio').value,
-    stat1_val: document.getElementById('edit-stat1-val').value,
-    stat1_lbl: document.getElementById('edit-stat1-lbl').value,
-    stat2_val: document.getElementById('edit-stat2-val').value,
-    stat2_lbl: document.getElementById('edit-stat2-lbl').value,
-    stat3_val: document.getElementById('edit-stat3-val').value,
-    stat3_lbl: document.getElementById('edit-stat3-lbl').value,
-    academics_desc: document.getElementById('edit-academics-desc').value,
-    sports_desc: document.getElementById('edit-sports-desc').value,
-    creative_desc: document.getElementById('edit-creative-desc').value,
-    location: document.getElementById('edit-location').value,
-    email: document.getElementById('edit-email').value,
-    github: document.getElementById('edit-github').value,
-    linkedin: document.getElementById('edit-linkedin').value,
-  };
-
   try {
+    let cvUrl = currentProfile.cv_url || '';
+    const cvFile = document.getElementById('edit-cv-file').files[0];
+    if (cvFile) {
+      btn.textContent = 'Uploading CV...';
+      cvUrl = await uploadImageToR2(cvFile);
+    }
+
+    const payload = {
+      avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
+      cv_url: cvUrl,
+      badge: document.getElementById('edit-badge').value,
+      name: document.getElementById('edit-name').value,
+      bio: document.getElementById('edit-bio').value,
+      stat1_val: document.getElementById('edit-stat1-val').value,
+      stat1_lbl: document.getElementById('edit-stat1-lbl').value,
+      stat2_val: document.getElementById('edit-stat2-val').value,
+      stat2_lbl: document.getElementById('edit-stat2-lbl').value,
+      stat3_val: document.getElementById('edit-stat3-val').value,
+      stat3_lbl: document.getElementById('edit-stat3-lbl').value,
+      academics_desc: document.getElementById('edit-academics-desc').value,
+      sports_desc: document.getElementById('edit-sports-desc').value,
+      creative_desc: document.getElementById('edit-creative-desc').value,
+      location: document.getElementById('edit-location').value,
+      email: document.getElementById('edit-email').value,
+      github: document.getElementById('edit-github').value,
+      linkedin: document.getElementById('edit-linkedin').value,
+    };
+
     const res = await fetch('/api/profile', {
       method: 'POST',
       headers: {
