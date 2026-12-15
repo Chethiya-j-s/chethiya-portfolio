@@ -474,11 +474,13 @@ async function loadProfileData() {
     const res = await fetch('/api/profile');
     if (!res.ok) {
       renderPerspectivesBento();
+      renderFloatingSocialDock();
       return;
     }
     const p = await res.json();
     if (!p || Object.keys(p).length === 0) {
       renderPerspectivesBento();
+      renderFloatingSocialDock();
       return;
     }
     currentProfile = p;
@@ -496,8 +498,10 @@ async function loadProfileData() {
     }
 
     renderPerspectivesBento();
+    renderFloatingSocialDock();
   } catch (e) {
     renderPerspectivesBento();
+    renderFloatingSocialDock();
   }
 }
 
