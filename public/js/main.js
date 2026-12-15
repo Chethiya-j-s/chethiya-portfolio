@@ -111,7 +111,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ================= DYNAMIC PERSPECTIVES & STATS DATA =================
+// ================= DYNAMIC PERSPECTIVES, STATS & LINKS =================
 
 function getBentoData() {
   let boxes = defaultPerspectives;
@@ -119,6 +119,10 @@ function getBentoData() {
     { val: currentProfile.stat1_val || '4.00', lbl: currentProfile.stat1_lbl || 'Sem 1 GPA' },
     { val: currentProfile.stat2_val || 'ENTC', lbl: currentProfile.stat2_lbl || "UoM '25" },
     { val: currentProfile.stat3_val || '24',   lbl: currentProfile.stat3_lbl || 'A/L Island Rank' }
+  ];
+  let links = [
+    { label: 'GitHub', url: currentProfile.github || 'https://github.com/Chethiya-j-s' },
+    { label: 'LinkedIn', url: currentProfile.linkedin || 'https://linkedin.com' }
   ];
 
   if (currentProfile && currentProfile.perspectives) {
@@ -129,18 +133,19 @@ function getBentoData() {
       } else if (parsed && typeof parsed === 'object') {
         if (Array.isArray(parsed.boxes) && parsed.boxes.length > 0) boxes = parsed.boxes;
         if (Array.isArray(parsed.stats) && parsed.stats.length > 0) stats = parsed.stats;
+        if (Array.isArray(parsed.links)) links = parsed.links;
       }
     } catch (e) {}
   }
 
-  return { boxes, stats };
+  return { boxes, stats, links };
 }
 
 function renderPerspectivesBento() {
   const grid = document.getElementById('perspectives-bento-grid');
   if (!grid) return;
 
-  const { boxes, stats } = getBentoData();
+  const { boxes, stats, links } = getBentoData();
 
   const cardsHtml = boxes.map((box, idx) => {
     const st = colorStyles[box.color] || colorStyles.blue;
@@ -164,7 +169,6 @@ function renderPerspectivesBento() {
     `;
   }).join('');
 
-  // Stats ගණන අනුව grid columns ගාණ ඉබේම adjust වෙනවා
   const gridColsClass = stats.length === 1 ? 'grid-cols-1'
                       : stats.length === 2 ? 'grid-cols-2'
                       : stats.length === 4 ? 'grid-cols-2 sm:grid-cols-2'
@@ -177,6 +181,10 @@ function renderPerspectivesBento() {
     </div>
   `).join('');
 
+  const linksHtml = links.map(l => `
+    <a href="${l.url}" target="_blank" class="hover:text-cyan-300 transition">${l.label} ↗</a>
+  `).join('');
+
   const snapshotHtml = `
     <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[210px]">
       <div class="flex items-center justify-between">
@@ -186,14 +194,46 @@ function renderPerspectivesBento() {
       <div class="grid ${gridColsClass} gap-3 my-4 text-center">
         ${statsItemsHtml}
       </div>
-      <div class="flex items-center gap-4 text-xs text-slate-300">
-        <a id="hero-github" href="${currentProfile.github || 'https://github.com'}" target="_blank" class="hover:text-cyan-300 transition">GitHub ↗</a>
-        <a id="hero-linkedin" href="${currentProfile.linkedin || 'https://linkedin.com'}" target="_blank" class="hover:text-cyan-300 transition">LinkedIn ↗</a>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+        ${linksHtml}
       </div>
     </div>
   `;
 
   grid.innerHTML = cardsHtml + snapshotHtml;
+}
+
+// --- Editor Functions for Links ---
+
+function renderLinksEditorList(linksList) {
+  const container = document.getElementById('links-editor-list');
+  if (!container) return;
+
+  container.innerHTML = linksList.map(l => `
+    <div class="flex items-center gap-2 link-editor-row">
+      <input type="text" placeholder="Name (e.g. YouTube)" value="${l.label || ''}" class="l-label w-1/3 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      <input type="url" placeholder="https://..." value="${l.url || ''}" class="l-url flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      <button type="button" onclick="removeLinkField(this)" class="px-2.5 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs">✕</button>
+    </div>
+  `).join('');
+}
+
+function addLinkField() {
+  const current = collectLinksFromEditor();
+  current.push({ label: 'YouTube', url: 'https://' });
+  renderLinksEditorList(current);
+}
+
+function removeLinkField(btn) {
+  btn.closest('.link-editor-row').remove();
+}
+
+function collectLinksFromEditor() {
+  const rows = document.querySelectorAll('.link-editor-row');
+  return Array.from(rows).map(row => ({
+    label: row.querySelector('.l-label').value.trim(),
+    url: row.querySelector('.l-url').value.trim()
+  })).filter(l => l.label && l.url);
 }
 
 // --- Editor Functions for Stats ---
@@ -335,20 +375,19 @@ async function loadProfileData() {
 }
 
 function openProfileEditor() {
-  const { boxes, stats } = getBentoData();
+  const { boxes, stats, links } = getBentoData();
 
   document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge').textContent.trim();
   document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name').textContent.trim();
   document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio').textContent.trim();
   document.getElementById('edit-location').value = currentProfile.location || document.getElementById('hero-location').textContent.trim();
   document.getElementById('edit-email').value = currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', '');
-  document.getElementById('edit-github').value = currentProfile.github || document.getElementById('hero-github').href;
-  document.getElementById('edit-linkedin').value = currentProfile.linkedin || document.getElementById('hero-linkedin').href;
   document.getElementById('edit-cv-file').value = '';
   document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
 
   renderStatsEditorList(stats);
   renderPerspectivesEditorList(boxes);
+  renderLinksEditorList(links);
 
   const modal = document.getElementById('profile-editor-modal');
   modal.classList.remove('hidden');
@@ -385,7 +424,7 @@ async function uploadProfileAvatar(event) {
     const imageUrl = await uploadImageToR2(file, 'profile');
     avatarImg.src = imageUrl;
 
-    const { boxes, stats } = getBentoData();
+    const { boxes, stats, links } = getBentoData();
 
     const updated = {
       avatar_url: imageUrl,
@@ -404,9 +443,9 @@ async function uploadProfileAvatar(event) {
       sports_desc: boxes[1]?.desc || '',
       creative_desc: boxes[2]?.desc || '',
       email: currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', ''),
-      github: currentProfile.github || document.getElementById('hero-github').href,
-      linkedin: currentProfile.linkedin || document.getElementById('hero-linkedin').href,
-      perspectives: currentProfile.perspectives || JSON.stringify({ boxes, stats })
+      github: links[0]?.url || '',
+      linkedin: links[1]?.url || '',
+      perspectives: currentProfile.perspectives || JSON.stringify({ boxes, stats, links })
     };
 
     const res = await fetch('/api/profile', {
@@ -441,6 +480,7 @@ async function saveProfileChanges(e) {
 
     const updatedBoxes = collectPerspectivesFromEditor();
     const updatedStats = collectStatsFromEditor();
+    const updatedLinks = collectLinksFromEditor();
 
     const payload = {
       avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
@@ -459,9 +499,9 @@ async function saveProfileChanges(e) {
       creative_desc: updatedBoxes[2]?.desc || '',
       location: document.getElementById('edit-location').value,
       email: document.getElementById('edit-email').value,
-      github: document.getElementById('edit-github').value,
-      linkedin: document.getElementById('edit-linkedin').value,
-      perspectives: JSON.stringify({ boxes: updatedBoxes, stats: updatedStats })
+      github: updatedLinks[0]?.url || '',
+      linkedin: updatedLinks[1]?.url || '',
+      perspectives: JSON.stringify({ boxes: updatedBoxes, stats: updatedStats, links: updatedLinks })
     };
 
     const res = await fetch('/api/profile', {
