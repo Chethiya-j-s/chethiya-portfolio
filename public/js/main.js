@@ -200,10 +200,28 @@ function getSocialPlatformIcon(label = '', url = '') {
   };
 }
 
+function adjustMobileAvatarSize(linkCount) {
+  const frame = document.getElementById('hero-avatar-frame');
+  if (!frame) return;
+
+  if (window.innerWidth < 768) {
+    // Mobile screen එකේදී links ගාණ අනුව photo circle එකේ size එක balance කරනවා
+    const sizePx = linkCount <= 3 ? 136 : Math.min(220, 110 + (linkCount * 16));
+    frame.style.width = `${sizePx}px`;
+    frame.style.height = `${sizePx}px`;
+  } else {
+    // Desktop screen එකේදී default CSS size එකට reset කරනවා
+    frame.style.width = '';
+    frame.style.height = '';
+  }
+}
+
 function renderFloatingSocialDock() {
   const desktopDock = document.getElementById('floating-social-dock');
   const mobileDock = document.getElementById('mobile-social-dock');
   const { links } = getBentoData();
+
+  adjustMobileAvatarSize(links ? links.length : 0);
 
   if (!links || links.length === 0) {
     if (desktopDock) desktopDock.classList.add('lg:hidden');
@@ -240,6 +258,11 @@ function renderFloatingSocialDock() {
     }).join('');
   }
 }
+
+window.addEventListener('resize', () => {
+  const { links } = getBentoData();
+  adjustMobileAvatarSize(links ? links.length : 0);
+});
 
 function renderPerspectivesBento() {
   const grid = document.getElementById('perspectives-bento-grid');
