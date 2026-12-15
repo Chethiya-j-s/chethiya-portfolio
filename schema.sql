@@ -1,3 +1,4 @@
+--(type these two one by one withouw any comments.)
 -- Home Page Profile, Avatar & Bento Card Texts
 CREATE TABLE IF NOT EXISTS profile (
   id INTEGER PRIMARY KEY,

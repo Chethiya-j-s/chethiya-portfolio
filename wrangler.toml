@@ -5,8 +5,5 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "portfolio-db"
-database_id = "YOUR_D1_DATABASE_ID"
+database_id = "91154771-5940-4c03-a3f0-cf99df84b31f"
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "portfolio-media"

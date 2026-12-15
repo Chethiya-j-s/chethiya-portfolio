@@ -12,16 +12,42 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    const ext = file.name.split('.').pop() || 'jpg';
-    const key = `uploads/${Date.now()}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
+    const cloudName = env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = env.CLOUDINARY_API_KEY;
+    const apiSecret = env.CLOUDINARY_API_SECRET;
 
-    await env.BUCKET.put(key, await file.arrayBuffer(), {
-      httpMetadata: { contentType: file.type }
+    if (!cloudName || !apiKey || !apiSecret) {
+      return Response.json({ error: 'Cloudinary credentials missing in Cloudflare settings.' }, { status: 500 });
+    }
+
+    // Generate SHA-1 signature for signed Cloudinary upload
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const folder = 'chethiya-portfolio';
+    const strToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+    const msgBuffer = new TextEncoder().encode(strToSign);
+    const hashBuffer = await crypto.subtle.digest('SHA-1', msgBuffer);
+    const signature = Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    const uploadData = new FormData();
+    uploadData.append('file', file);
+    uploadData.append('api_key', apiKey);
+    uploadData.append('timestamp', timestamp);
+    uploadData.append('folder', folder);
+    uploadData.append('signature', signature);
+
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: 'POST',
+      body: uploadData
     });
 
-    // R2 Public Domain URL (Cloudflare R2 settings වලින් enable කරන URL එක)
-    const publicBase = env.R2_PUBLIC_URL.replace(/\/$/, '');
-    return Response.json({ url: `${publicBase}/${key}` });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error?.message || 'Cloudinary upload failed');
+    }
+
+    return Response.json({ url: data.secure_url });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }
