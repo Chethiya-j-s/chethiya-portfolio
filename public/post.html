@@ -5,25 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Story — Chethiya Senarathna</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'] } } }
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } }
     }
   </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="min-h-screen antialiased">
-  <div class="blob blob-1"></div>
-  <div class="blob blob-2"></div>
-
-  <main class="max-w-3xl mx-auto px-5 pt-16 pb-24">
-    <a href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass text-xs text-slate-200 mb-8">
+<body class="min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
+  <main class="max-w-4xl mx-auto px-5 pt-16 pb-24">
+    <a href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 mb-8 hover:text-rose-400 transition">
       ← Back to Home
     </a>
 
-    <article id="post-container" class="liquid-glass rounded-3xl p-7 sm:p-10">
+    <article id="post-container" class="editorial-panel rounded-3xl p-7 sm:p-10">
       <div class="animate-pulse space-y-4">
         <div class="h-4 w-24 bg-white/10 rounded"></div>
         <div class="h-8 w-3/4 bg-white/10 rounded"></div>
@@ -65,7 +62,7 @@
             <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3.5">Photo Gallery</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               ${images.slice(1).map(url => `
-                <a href="${url}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900">
+                <a href="${url}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50">
                   <img src="${url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                 </a>
               `).join('')}
@@ -76,14 +73,14 @@
         document.title = `${item.title} — Chethiya Senarathna`;
         container.innerHTML = `
           <div class="flex items-center justify-between mb-6">
-            <span class="px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/20">${item.category}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/20">${item.category}</span>
             <span class="text-xs text-slate-400">${item.date || ''}</span>
           </div>
           ${coverImg ? `<div class="mb-8 rounded-2xl overflow-hidden border border-white/10"><img src="${coverImg}" alt="${item.title}" class="w-full max-h-96 object-cover"></div>` : ''}
           <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${item.title}</h1>
           <div class="text-slate-200 text-base leading-relaxed space-y-4 whitespace-pre-line">${item.content || item.summary}</div>
           ${galleryHtml}
-          ${item.link ? `<div class="mt-8 pt-6 border-t border-white/10"><a href="${item.link}" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-cyan-400 text-slate-950 font-semibold text-xs hover:bg-cyan-300 transition">View Project / Certificate ↗</a></div>` : ''}
+          ${item.link ? `<div class="mt-8 pt-6 border-t border-white/10"><a href="${item.link}" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>` : ''}
         `;
       } catch (e) {
         container.innerHTML = '<p class="text-slate-400">Could not load this entry.</p>';

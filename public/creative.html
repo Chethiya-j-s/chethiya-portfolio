@@ -3,90 +3,61 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Music, Stage & Volunteering — Chethiya Senarathna</title>
-
-  <!-- SEO & Social Media Preview (Open Graph) -->
-  <meta name="description" content="Vocal covers, live audio mixing, stage drama performances, and community volunteering initiatives." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://chethiya-portfolio.pages.dev/creative.html" />
-  <meta property="og:title" content="Music, Stage & Volunteering — Chethiya Senarathna" />
-  <meta property="og:description" content="Vocal covers, live audio mixing, stage drama performances, and community volunteering initiatives." />
-  <meta property="og:image" content="https://res.cloudinary.com/kofpkcic/image/upload/v1797337414/Screenshot_2026-12-15_175158.png" />
-
-  <!-- Twitter / X Large Preview Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Music, Stage & Volunteering — Chethiya Senarathna" />
-  <meta name="twitter:description" content="Vocal covers, live audio mixing, stage drama performances, and community volunteering initiatives." />
-  <meta name="twitter:image" content="https://res.cloudinary.com/kofpkcic/image/upload/v1797337414/Screenshot_2026-12-15_175158.png" />
-
-  
+  <title>Creative & Music — Chethiya Senarathna</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'] } } }
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } }
     }
   </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="min-h-screen antialiased selection:bg-purple-500/30 selection:text-purple-200">
+<body class="min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
-  <div class="blob blob-1"></div>
-  <div class="blob blob-2"></div>
-
-  <!-- Floating Liquid Glass Social Media Dock -->
-<div id="floating-social-dock" class="fixed left-6 xl:left-10 top-1/2 -translate-y-1/2 z-40 glass-pill rounded-full p-2.5 max-xl:hidden xl:flex flex-col items-center gap-3 border border-white/15 shadow-[0_10px_35px_rgba(0,0,0,0.45)]"></div>
-
-  <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 border border-cyan-400/40">
-    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-    <span class="text-xs font-medium text-white">Admin Mode</span>
-    <button onclick="openItemEditor(null, 'Creative')" class="text-xs px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300">+ Add Creative Entry</button>
-    <button onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-red-500/20 text-red-300">Exit</button>
-  </div>
-
-  <!-- Floating Glass Navigation -->
-  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl">
-    <div class="glass-pill rounded-full px-4 sm:px-6 py-3 flex items-center justify-between gap-2 text-xs sm:text-sm">
-      <a href="index.html" class="font-display font-bold tracking-tight text-white flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]"></span>
+  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
+    <div class="glass-pill rounded-full px-5 py-2.5 flex items-center justify-between text-xs sm:text-sm">
+      <a href="index.html" class="font-display font-bold tracking-wider text-white flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_10px_#e11d48]"></span>
         CJS
       </a>
-      <div class="flex items-center gap-3.5 sm:gap-7 text-slate-300 font-medium">
-        <a href="index.html" class="hover:text-white transition">Home</a>
-        <a href="academics.html" class="hover:text-white transition">Academics</a>
-        <a href="sports.html" class="hover:text-white transition">Sports</a>
+      <div class="flex items-center gap-4 sm:gap-6 text-slate-300 font-medium">
+        <a href="index.html" class="hover:text-rose-400 transition">Home</a>
+        <a href="academics.html" class="hover:text-rose-400 transition">Academics</a>
+        <a href="sports.html" class="hover:text-rose-400 transition">Sports</a>
         <a href="creative.html" class="text-white">Creative</a>
       </div>
     </div>
   </nav>
 
-  <main class="max-w-6xl mx-auto px-6 sm:px-10 pt-24 sm:pt-32 pb-24">
+  <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 border border-rose-500/40">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    <span class="text-xs font-medium text-white">Admin Mode</span>
+    <button onclick="openItemEditor(null, 'Creative')" class="text-xs px-3 py-1 rounded-full bg-rose-500/20 text-rose-300">+ Add Entry</button>
+    <button onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300">Exit</button>
+  </div>
 
-      <!-- Mobile-Only Social Links Pill -->
-<div id="mobile-social-dock" class="max-xl:inline-flex xl:hidden glass-pill rounded-full px-3.5 py-2 items-center gap-3 border border-white/15 shadow-[0_8px_25px_rgba(0,0,0,0.4)] mt-1 mb-7"></div>
-
-
-    <header class="mb-10 reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+  <main class="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-28 sm:pt-36 pb-24">
+    <header class="mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-6 scroll-fade">
       <div>
-        <span class="px-3 py-1 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300 border border-purple-400/20">Arts & Community</span>
-        <h1 class="font-display text-3xl sm:text-5xl font-bold text-white mt-4 mb-3">Music, Stage & Volunteering</h1>
-        <p class="text-slate-300 text-sm sm:text-base max-w-xl">Vocal covers, live audio mixing, theatrical performances, and community teaching initiatives.</p>
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/20">Music & Stage</span>
+        <h1 class="font-hero-display text-4xl sm:text-6xl text-white mt-4 mb-2 tracking-wide">CREATIVE, STAGE & SERVICE</h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Acoustic music, live sound mixing, stage drama, video editing, and volunteering.</p>
       </div>
-      <button onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition shrink-0">
+      <button onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500 transition shrink-0">
         + Add Creative Entry
       </button>
     </header>
 
-  
-    <div id="creative-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    <div id="creative-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full"></div>
   </main>
 
   <!-- Modals -->
-  <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md">
+  <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
     <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 relative border border-white/20">
       <div class="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
-        <span id="modal-category" class="px-3 py-1 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300">Creative</span>
+        <span id="modal-category" class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300">Creative</span>
         <div class="flex items-center gap-2">
           <button onclick="copyPostLink()" id="copy-link-btn" class="px-3 py-1.5 rounded-full text-xs bg-white/10 text-slate-200">Copy Link</button>
           <a id="open-full-page-btn" href="#" class="px-3 py-1.5 rounded-full text-xs bg-white/10 text-slate-200">Full Page ↗</a>
@@ -99,9 +70,9 @@
       <div id="modal-body" class="text-slate-200 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line"></div>
       <div id="modal-gallery-wrap" class="hidden mt-6 pt-5 border-t border-white/10">
         <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Photo Gallery</p>
-        <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
       </div>
-      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10"><a id="modal-external-link" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-cyan-400 text-slate-950 font-semibold text-xs">Listen / Watch ↗</a></div>
+      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10"><a id="modal-external-link" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold text-xs">View Link ↗</a></div>
     </div>
   </div>
 
@@ -111,7 +82,7 @@
       <form onsubmit="submitAdminLogin(event)" class="space-y-4">
         <input type="password" id="admin-password-input" placeholder="Enter Admin Password" required class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-sm" />
         <p id="admin-login-error" class="text-xs text-red-400 hidden"></p>
-        <button type="submit" class="w-full py-3 rounded-2xl bg-cyan-400 text-slate-950 font-semibold text-sm">Unlock Edit Mode</button>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold text-sm">Unlock Edit Mode</button>
       </form>
     </div>
   </div>
@@ -125,7 +96,7 @@
           <div>
             <label class="text-xs text-slate-400 block mb-1">Category</label>
             <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white">
-              <option value="Creative">Creative (Music/Drama/Volunteering)</option>
+              <option value="Creative">Creative</option>
               <option value="Projects">Projects</option>
               <option value="Certificates">Certificates</option>
               <option value="Sports">Sports</option>
@@ -137,21 +108,34 @@
         <div><label class="text-xs text-slate-400 block mb-1">Short Summary</label><textarea id="item-summary" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
         <div><label class="text-xs text-slate-400 block mb-1">Full Story</label><textarea id="item-content" rows="5" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
         <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
-          <label class="text-xs text-cyan-300 font-medium block">Photos (1st photo = Cover Photo, add multiple for gallery)</label>
-          <input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-cyan-500/20 file:text-cyan-300 hover:file:bg-cyan-500/30" />
+          <label class="text-xs text-rose-300 font-medium block">Photos (Click ★ Cover to set cover photo)</label>
+          <input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-rose-500/20 file:text-rose-300" />
           <input type="hidden" id="item-image-url" />
           <div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
         </div>
-        <div><label class="text-xs text-slate-400 block mb-1">YouTube / Spotify / Reel Link (Optional)</label><input type="url" id="item-link" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
-        <button type="submit" id="save-item-btn" class="w-full py-3 rounded-2xl bg-cyan-400 text-slate-950 font-semibold">Publish Entry</button>
+        <div><label class="text-xs text-slate-400 block mb-1">Link (Optional)</label><input type="url" id="item-link" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
+        <button type="submit" id="save-item-btn" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold">Publish Entry</button>
       </form>
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="js/main.js"></script>
   <script>
     loadProfileData();
     loadPortfolioItems('creative-grid', 'Creative', 50);
+
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.from('.scroll-fade', { y: 18, opacity: 0, duration: 0.6, ease: 'power2.out' });
+
+    const obs = new MutationObserver(() => {
+      const grid = document.getElementById('creative-grid');
+      if (!grid || grid.dataset.animated === 'true' || grid.children.length === 0) return;
+      grid.dataset.animated = 'true';
+      gsap.from(grid.children, { y: 18, opacity: 0, duration: 0.5, stagger: 0.08, ease: 'power2.out' });
+    });
+    obs.observe(document.getElementById('creative-grid'), { childList: true });
   </script>
 </body>
 </html>
