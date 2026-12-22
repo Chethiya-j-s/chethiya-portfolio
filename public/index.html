@@ -316,8 +316,52 @@
       });
     }
 
-    // 1. Page Load Entrance Animation (ALL hero elements + stats load immediately)
-    const introTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    // 1. Setup Smooth Scroll Zoom Effect (only attached AFTER intro finishes so it never flashes/hides!)
+    function initHeroScrollZoom() {
+      gsap.to('#hero-giant-word', {
+        scale: 1.22,
+        y: -50,
+        opacity: 0.72,
+        ease: 'none',
+        immediateRender: false,
+        scrollTrigger: {
+          trigger: '#hero-stage',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6
+        }
+      });
+
+      gsap.to('#hero-portrait-wrap', {
+        scale: 1.08,
+        y: -25,
+        ease: 'none',
+        immediateRender: false,
+        scrollTrigger: {
+          trigger: '#hero-stage',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6
+        }
+      });
+
+      gsap.to('#scroll-hint', {
+        opacity: 0,
+        immediateRender: false,
+        scrollTrigger: {
+          trigger: '#hero-stage',
+          start: 'top top',
+          end: '+=150',
+          scrub: true
+        }
+      });
+    }
+
+    // 2. Page Load Entrance Animation (ALL hero elements + stats load immediately)
+    const introTl = gsap.timeline({
+      defaults: { ease: 'power3.out' },
+      onComplete: initHeroScrollZoom
+    });
 
     gsap.set('#hero-giant-word', { opacity: 0, scale: 1.12, y: 15 });
     gsap.set('#hero-portrait-wrap', { opacity: 0, y: 50, scale: 0.97 });
@@ -336,41 +380,6 @@
       .to('#hero-right-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
       .add(runStatsCountUp, 0.5)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
-
-    // 2. Smooth Parallax on Scroll (NO pin = zero stuck/repeat bug!)
-    gsap.to('#hero-giant-word', {
-      y: -60,
-      scale: 1.08,
-      opacity: 0.35,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '#hero-stage',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true
-      }
-    });
-
-    gsap.to('#hero-portrait-wrap', {
-      y: -30,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '#hero-stage',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true
-      }
-    });
-
-    gsap.to('#scroll-hint', {
-      opacity: 0,
-      scrollTrigger: {
-        trigger: '#hero-stage',
-        start: 'top top',
-        end: '+=150',
-        scrub: true
-      }
-    });
 
     // 3. Subtle Fade + Slight Lift for Below-the-Fold Sections (one-time)
     document.querySelectorAll('.scroll-fade').forEach((section) => {
