@@ -59,7 +59,6 @@
 
   <!-- ================= STAGE 1: FULL-SCREEN HERO ================= -->
   <section id="hero-stage" class="relative w-full h-screen overflow-hidden flex items-center justify-center z-10">
-    <!-- Top Subtitle (Fixed spacing so hair is never obscured) -->
     <div id="hero-top-tag" class="absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 text-center w-full px-4">
       <p class="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-slate-200/90 font-medium">
         Electronic &amp; Telecommunication Engineering Undergraduate
@@ -69,12 +68,10 @@
       </span>
     </div>
 
-    <!-- Giant Background Text -->
     <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute z-0 text-center whitespace-nowrap">
       PORTFOLIO
     </h1>
 
-    <!-- Center Transparent Cutout Portrait -->
     <div id="hero-portrait-wrap" class="relative z-10 h-[68vh] sm:h-[75vh] flex items-end justify-center pointer-events-none select-none mt-24 sm:mt-28">
       <img
         id="hero-portrait"
@@ -84,7 +81,7 @@
       />
     </div>
 
-    <!-- LEFT HUD PANEL (Larger, Closer Inward, Continuous Idle Float) -->
+    <!-- LEFT HUD PANEL -->
     <div id="hero-left-hud" class="absolute left-6 sm:left-10 lg:left-20 xl:left-28 bottom-16 sm:bottom-20 z-20 space-y-3.5 w-[260px] sm:w-[300px] lg:w-[325px]">
       <div class="editorial-panel hud-idle-left hud-idle-glow rounded-2xl p-5">
         <div class="grid grid-cols-3 gap-3 text-left">
@@ -113,7 +110,7 @@
       </div>
     </div>
 
-    <!-- RIGHT HUD PANEL (Larger, Closer Inward, Continuous Idle Float) -->
+    <!-- RIGHT HUD PANEL -->
     <div id="hero-right-hud" class="absolute right-6 sm:right-10 lg:right-20 xl:right-28 top-1/2 -translate-y-1/2 z-20 w-[280px] sm:w-[320px] lg:w-[360px] hidden md:block">
       <div class="mb-3">
         <p class="italic text-rose-300 text-lg font-light">Hi, I'm</p>
@@ -133,7 +130,6 @@
       </div>
     </div>
 
-    <!-- Scroll Prompt -->
     <div id="scroll-hint" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400 pointer-events-none">
       <span>Scroll</span>
       <span class="w-px h-6 bg-gradient-to-b from-rose-500 to-transparent"></span>
@@ -152,7 +148,6 @@
   <div id="content-stage" class="iris-section min-h-screen relative w-full overflow-hidden">
     <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-32 space-y-24">
 
-      <!-- Mobile Bio Card -->
       <section class="md:hidden editorial-panel rounded-2xl p-6 border-l-2 border-l-rose-500 scroll-fade">
         <p class="italic text-rose-300 text-sm">Hi, I'm</p>
         <h2 class="font-hero-display text-3xl text-white mb-2">CHETHIYA SENARATHNA</h2>
@@ -161,18 +156,16 @@
         </p>
       </section>
 
-      <!-- Perspectives Strip -->
       <section id="explore" class="scroll-fade">
         <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
           <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">EXPLORE</h2>
           <span class="text-xs text-slate-400 uppercase tracking-widest">Selected Disciplines</span>
         </div>
-
         <div id="perspectives-bento-grid" class="grid grid-cols-1 md:grid-cols-12 gap-5 w-full"></div>
       </section>
 
       <!-- 1. ACADEMICS PREVIEW SECTION -->
-      <section id="section-academics" class="seq-section">
+      <section id="section-academics" class="seq-section" data-wipe-dir="left">
         <div class="flex flex-wrap items-end justify-between gap-4 mb-8 border-b border-white/10 pb-4">
           <div>
             <p class="text-[11px] uppercase tracking-[0.24em] text-rose-400 mb-1">01 • Engineering &amp; Tech</p>
@@ -187,7 +180,7 @@
       </section>
 
       <!-- 2. SPORTS PREVIEW SECTION -->
-      <section id="section-sports" class="seq-section">
+      <section id="section-sports" class="seq-section" data-wipe-dir="right">
         <div class="flex flex-wrap items-end justify-between gap-4 mb-8 border-b border-white/10 pb-4">
           <div>
             <p class="text-[11px] uppercase tracking-[0.24em] text-cyan-400 mb-1">02 • Athletics</p>
@@ -199,7 +192,7 @@
       </section>
 
       <!-- 3. CREATIVE PREVIEW SECTION -->
-      <section id="section-creative" class="seq-section">
+      <section id="section-creative" class="seq-section" data-wipe-dir="left">
         <div class="flex flex-wrap items-end justify-between gap-4 mb-8 border-b border-white/10 pb-4">
           <div>
             <p class="text-[11px] uppercase tracking-[0.24em] text-amber-300 mb-1">03 • Arts &amp; Community</p>
@@ -221,7 +214,7 @@
     <a id="dock-facebook" href="https://facebook.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">Facebook</a>
   </div>
 
-  <!-- 1. Hybrid Article Viewer Modal -->
+  <!-- Modals (unchanged) -->
   <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
     <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 relative border border-white/20">
       <div class="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
@@ -244,7 +237,6 @@
     </div>
   </div>
 
-  <!-- 2. Admin Login Modal -->
   <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-pill rounded-3xl max-w-sm w-full p-7 border border-white/20">
       <div class="flex justify-between items-center mb-5">
@@ -259,7 +251,6 @@
     </div>
   </div>
 
-  <!-- 3. Profile Editor Modal -->
   <div id="profile-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
       <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
@@ -298,7 +289,6 @@
     </div>
   </div>
 
-  <!-- 4. Item Editor Modal -->
   <div id="item-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-pill rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
       <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
@@ -348,7 +338,6 @@
 
     gsap.registerPlugin(ScrollTrigger);
 
-    // 0. Count-Up Function
     function runStatsCountUp() {
       document.querySelectorAll('.stat-counter').forEach((el) => {
         const target = parseFloat(el.dataset.target);
@@ -366,7 +355,6 @@
       });
     }
 
-    // 1. Setup Smooth Scroll Zoom Effect & Fixed Side Half-Portrait
     function initHeroScrollZoom() {
       gsap.to('#hero-giant-word', {
         scale: 1.22,
@@ -406,7 +394,6 @@
         }
       });
 
-      // Fixed Side Half-Portrait: fades in from RIGHT side after Hero portrait scrolls out
       gsap.fromTo('#explore-side-portrait',
         { opacity: 0, x: 70 },
         {
@@ -423,7 +410,6 @@
       );
     }
 
-    // 2. Page Load Entrance Animation
     const introTl = gsap.timeline({
       defaults: { ease: 'power3.out' },
       onComplete: initHeroScrollZoom
@@ -449,7 +435,6 @@
       .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
 
-    // 3. Subtle Fade + Slight Lift for Below-the-Fold Sections
     document.querySelectorAll('.scroll-fade').forEach((section) => {
       gsap.from(section, {
         y: 22,
@@ -464,21 +449,56 @@
       });
     });
 
-    // 4. Sequential Section Transitions (Academics → Sports → Creative)
+    // Sequential wipe/snap transition inspired by 0:23-0:30 grid cut: Academics -> Sports -> Creative
     document.querySelectorAll('.seq-section').forEach((section) => {
-      gsap.from(section, {
-        y: 55,
-        opacity: 0,
-        scale: 0.97,
-        duration: 0.8,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 85%',
-          once: true
+      const fromRight = section.dataset.wipeDir === 'right';
+      gsap.fromTo(
+        section,
+        {
+          clipPath: fromRight ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)',
+          y: 42,
+          opacity: 0.25
+        },
+        {
+          clipPath: 'inset(0 0% 0 0%)',
+          y: 0,
+          opacity: 1,
+          duration: 0.85,
+          ease: 'expo.out',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true
+          }
         }
-      });
+      );
     });
+
+    // Animate cards inside each preview grid once async D1 items render
+    function observePreviewGrid(gridId) {
+      const grid = document.getElementById(gridId);
+      if (!grid) return;
+
+      const obs = new MutationObserver(() => {
+        if (grid.dataset.animated === 'true' || grid.children.length === 0) return;
+        grid.dataset.animated = 'true';
+        gsap.from(grid.children, {
+          y: 28,
+          scale: 0.96,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform'
+        });
+      });
+
+      obs.observe(grid, { childList: true });
+    }
+
+    observePreviewGrid('preview-academics-grid');
+    observePreviewGrid('preview-sports-grid');
+    observePreviewGrid('preview-creative-grid');
   </script>
 </body>
 </html>
