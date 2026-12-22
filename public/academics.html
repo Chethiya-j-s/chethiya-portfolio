@@ -38,7 +38,8 @@
     <button onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300">Exit</button>
   </div>
 
-  <main class="w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-28 sm:pt-36 pb-24">
+  <!-- Added relative z-20 so cards stay above the side portrait -->
+  <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-28 sm:pt-36 pb-24">
     <header class="mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-6 scroll-fade">
       <div>
         <span class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/20">ENTC '25</span>
@@ -52,6 +53,14 @@
 
     <div id="academics-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full"></div>
   </main>
+
+  <!-- Subtle Fixed Side Half-Portrait (Bottom-Right Corner) -->
+  <img
+    id="explore-side-portrait"
+    src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
+    alt=""
+    aria-hidden="true"
+  />
 
   <!-- Modals -->
   <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
