@@ -23,6 +23,13 @@
     }
   </script>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Ensure async-loaded D1 cards are never stuck invisible */
+    .reveal {
+      opacity: 1 !important;
+      transform: translateY(0) !important;
+    }
+  </style>
 </head>
 <body class="min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 

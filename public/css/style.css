@@ -260,10 +260,10 @@ body {
   100% { transform: translate(-25px, 25px) scale(0.95); }
 }
 
-/* Smooth Entrance Reveal */
+/* Smooth Entrance Reveal — fixed so async-loaded cards are always visible */
 .reveal {
-  opacity: 0;
-  transform: translateY(22px);
+  opacity: 1;
+  transform: translateY(0);
   transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .reveal.visible {
