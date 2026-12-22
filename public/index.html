@@ -143,7 +143,7 @@
 
   <!-- ================= STAGE 2: FULL-SCREEN EDGE-TO-EDGE CONTENT ================= -->
   <div id="content-stage" class="iris-section min-h-screen relative w-full overflow-hidden">
-    <main class="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-32 space-y-24">
+    <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-32 space-y-24">
 
       <!-- Mobile Bio Card -->
       <section class="md:hidden editorial-panel rounded-2xl p-6 border-l-2 border-l-rose-500 scroll-fade">
@@ -399,7 +399,7 @@
         }
       });
 
-      // Fixed Side Half-Portrait fade-in & stays centered on left while scrolling content
+      // Fixed Side Half-Portrait: fades in ONLY after Hero portrait scrolls out of view
       gsap.fromTo('#explore-side-portrait',
         { opacity: 0, x: -70 },
         {
@@ -407,9 +407,9 @@
           x: 0,
           ease: 'none',
           scrollTrigger: {
-            trigger: '#content-stage',
-            start: 'top 78%',
-            end: 'top 20%',
+            trigger: '#hero-stage',
+            start: 'bottom 40%',
+            end: 'bottom top',
             scrub: 0.8
           }
         }
