@@ -1,322 +1,188 @@
-<!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chethiya Senarathna — Portfolio</title>
-
-  <meta name="description" content="Electronic & Telecommunication Engineering undergraduate at University of Moratuwa, competitive volleyball spiker, vocalist, and student organizer." />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Space Grotesk', 'sans-serif'],
-            hero: ['Anton', 'sans-serif']
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body class="min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
-
-  <!-- Minimal Floating Navigation -->
-  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
-    <div class="glass-pill rounded-full px-5 py-2.5 flex items-center justify-between text-xs sm:text-sm">
-      <a href="index.html" class="font-display font-bold tracking-wider text-white flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_10px_#e11d48]"></span>
-        CJS
-      </a>
-      <div class="flex items-center gap-4 sm:gap-6 text-slate-300 font-medium">
-        <a href="index.html" class="text-white">Home</a>
-        <a href="academics.html" class="hover:text-rose-400 transition">Academics</a>
-        <a href="sports.html" class="hover:text-rose-400 transition">Sports</a>
-        <a href="creative.html" class="hover:text-rose-400 transition">Creative</a>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Admin Status Floating Bar -->
-  <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 border border-rose-500/40">
-    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-    <span class="text-xs font-medium text-white">Admin Mode</span>
-    <button onclick="openProfileEditor()" class="text-xs px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 transition">Edit Intro</button>
-    <button onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300 hover:bg-white/20 transition">Exit</button>
-  </div>
-
-  <!-- ================= STAGE 1: FULL-SCREEN HERO ================= -->
-  <section id="hero-stage" class="relative w-full h-screen overflow-hidden flex items-center justify-center">
-    <!-- Top Subtitle -->
-    <div id="hero-top-tag" class="absolute top-24 sm:top-28 left-1/2 -translate-x-1/2 z-20 text-center w-full px-4">
-      <p class="text-[10px] sm:text-xs tracking-[0.28em] uppercase text-slate-200/90 font-medium">
-        Electronics & Telecommunication Engineer
+<!-- ========================================================= -->
+  <!-- HERO STAGE                                                -->
+  <!-- ========================================================= -->
+  <section id="hero-stage" class="relative min-h-screen w-full flex flex-col items-center justify-end overflow-hidden pt-20">
+    <!-- Top Subtitle (Fixed spacing so hair is never obscured) -->
+    <div id="hero-top-tag" class="absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 text-center w-full px-4">
+      <p class="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-slate-200/90 font-medium">
+        Electronic &amp; Telecommunication Engineering Undergraduate
       </p>
-      <span id="hero-badge" class="inline-block mt-2 px-3 py-0.5 rounded-full text-[11px] bg-white/5 border border-white/15 text-slate-200">
-        UoM ENTC '25
+      <span id="hero-badge" class="inline-block mt-2 px-3.5 py-1 rounded-full text-[11px] bg-white/5 border border-white/15 text-slate-200 backdrop-blur-sm">
+        University of Moratuwa • ENTC '25
       </span>
     </div>
 
-    <!-- Giant Background Text -->
-    <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute z-0 text-center whitespace-nowrap">
+    <!-- Giant Background 3D Text -->
+    <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute top-[22%] sm:top-[18%] left-1/2 -translate-x-1/2 z-0 text-center whitespace-nowrap">
       PORTFOLIO
     </h1>
 
-    <!-- Center Transparent Cutout Portrait -->
-    <div id="hero-portrait-wrap" class="relative z-10 h-[78vh] sm:h-[88vh] flex items-end justify-center pointer-events-none select-none mt-12 sm:mt-16">
+    <!-- Center Transparent Cutout Portrait (Properly cleared below badge) -->
+    <div id="hero-portrait-wrap" class="relative z-10 h-[66vh] sm:h-[74vh] flex items-end justify-center pointer-events-none select-none mt-28 sm:mt-32">
       <img
         id="hero-portrait"
-        src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
+        src="images/hero-portrait.png"
         alt="Chethiya Senarathna"
         class="hero-portrait-img h-full w-auto object-contain object-bottom"
       />
     </div>
 
-    <!-- LEFT HUD PANEL (Loads immediately on page load with count-up) -->
-    <div id="hero-left-hud" class="absolute left-5 sm:left-10 lg:left-16 bottom-10 sm:bottom-16 z-20 space-y-3 max-w-[270px] sm:max-w-xs">
-      <div class="editorial-panel rounded-2xl p-4">
-        <div class="grid grid-cols-3 gap-3 text-left">
-          <div>
-            <div class="font-display text-lg sm:text-xl font-bold text-white stat-counter" data-target="4.00" data-decimals="2">0.00</div>
-            <div class="text-[10px] text-slate-400">Sem 1 GPA</div>
-          </div>
-          <div>
-            <div class="font-display text-lg sm:text-xl font-bold text-white stat-counter" data-target="24" data-decimals="0">0</div>
-            <div class="text-[10px] text-slate-400">Island Rank</div>
-          </div>
-          <div>
-            <div class="font-display text-lg sm:text-xl font-bold text-white">UoM '<span class="stat-counter" data-target="25" data-decimals="0">0</span></div>
-            <div class="text-[10px] text-slate-400">ENTC</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="editorial-panel rounded-2xl p-4">
-        <p class="text-[10px] tracking-[0.2em] uppercase text-slate-400 font-semibold mb-2.5">What I Do</p>
-        <div class="flex flex-col gap-1.5 text-xs text-slate-200">
-          <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10">• Embedded Systems & IoT</span>
-          <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10">• Volleyball Spiker</span>
-          <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/10">• Music & Live Audio</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- RIGHT HUD PANEL (Loads immediately on page load) -->
-    <div id="hero-right-hud" class="absolute right-5 sm:right-10 lg:right-16 top-1/2 -translate-y-1/2 z-20 max-w-[260px] sm:max-w-sm hidden md:block">
-      <div class="mb-3">
-        <p class="italic text-rose-300 text-lg font-light">Hi, I'm</p>
-        <h2 id="hero-name" class="font-hero-display text-4xl lg:text-5xl text-white leading-[0.95]">
-          CHETHIYA<br/>SENARATHNA
+    <!-- LEFT HUD PANEL (Larger & Positioned Closer Inward) -->
+    <div id="hero-left-hud" class="hidden md:block absolute left-[6%] lg:left-[9%] xl:left-[12%] top-[44%] -translate-y-1/2 z-20 w-[300px] lg:w-[340px]">
+      <div class="editorial-panel hud-idle-left hud-idle-glow rounded-2xl p-6">
+        <p class="text-xs italic text-rose-300/90 mb-1">Hi, I'm</p>
+        <h2 id="hero-name" class="font-hero-display text-3xl lg:text-4xl text-white leading-[0.98] tracking-wide mb-3">
+          CHETHIYA JANADARA<br>SENARATHNA
         </h2>
-      </div>
-      <div class="editorial-panel rounded-2xl p-4 border-l-2 border-l-rose-500">
-        <p class="text-xs font-semibold text-white mb-1.5">Professional Summary</p>
-        <p id="hero-bio" class="text-xs text-slate-300 leading-relaxed">
-          Electronics & Telecommunication Engineering undergraduate at University of Moratuwa. Developing embedded hardware, smart energy monitoring systems, and IoT builds by day; competitive volleyball and music by evening.
+        <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-300 mb-1.5">Professional Summary</p>
+        <p id="hero-bio" class="text-xs lg:text-[13px] text-slate-300/90 leading-relaxed mb-5">
+          Electronic &amp; Telecommunication Engineering undergraduate, competitive volleyball spiker, vocalist, and student organizer. Building hardware-software systems by day, chasing spikes and harmonies by evening.
         </p>
-        <div class="flex items-center gap-2.5 mt-3.5">
-          <a id="hero-cv-btn" href="#" target="_blank" class="hidden px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold transition">↓ CV</a>
-          <a id="hero-email" href="mailto:hello@chethiya.dev" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition">Contact</a>
+        <div class="flex items-center gap-3">
+          <a id="cv-download-btn" href="#" target="_blank" class="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-lg shadow-rose-900/40">
+            <span>↓</span> CV
+          </a>
+          <a href="#contact" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 text-xs font-medium transition">
+            Contact
+          </a>
         </div>
       </div>
     </div>
 
-    <!-- Scroll Prompt -->
-    <div id="scroll-hint" class="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400">
+    <!-- RIGHT HUD PANEL (Larger & Positioned Closer Inward) -->
+    <div id="hero-right-hud" class="hidden md:flex flex-col gap-4 absolute right-[6%] lg:right-[9%] xl:right-[12%] top-[46%] -translate-y-1/2 z-20 w-[290px] lg:w-[320px]">
+      <div class="editorial-panel hud-idle-right hud-idle-glow rounded-2xl p-5 grid grid-cols-3 gap-3 text-center">
+        <div>
+          <div class="text-xl lg:text-2xl font-bold text-white"><span class="stat-counter" data-target="4.00" data-decimals="2">0.00</span></div>
+          <div class="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">Sem 1 GPA</div>
+        </div>
+        <div class="border-x border-white/10 px-1">
+          <div class="text-xl lg:text-2xl font-bold text-white"><span class="stat-counter" data-target="24" data-decimals="0">0</span></div>
+          <div class="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">Island Rank</div>
+        </div>
+        <div>
+          <div class="text-xl lg:text-2xl font-bold text-white">UoM '<span class="stat-counter" data-target="25" data-decimals="0">0</span></div>
+          <div class="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">ENTC</div>
+        </div>
+      </div>
+
+      <div class="editorial-panel hud-idle-right rounded-2xl p-5">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-semibold mb-3">What I Do</p>
+        <div class="flex flex-col gap-2 text-xs text-slate-200">
+          <div class="px-3 py-2 rounded-lg bg-white/5 border border-white/10">• Embedded Systems &amp; IoT</div>
+          <div class="px-3 py-2 rounded-lg bg-white/5 border border-white/10">• Volleyball Spiker</div>
+          <div class="px-3 py-2 rounded-lg bg-white/5 border border-white/10">• Music &amp; Live Audio</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll Hint -->
+    <div id="scroll-hint" class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 text-[10px] uppercase tracking-[0.25em] text-slate-400 pointer-events-none">
       <span>Scroll</span>
-      <span class="w-px h-6 bg-gradient-to-b from-rose-500 to-transparent"></span>
+      <span class="animate-bounce">↓</span>
     </div>
   </section>
 
-  <!-- ================= STAGE 2: FULL-SCREEN EDGE-TO-EDGE CONTENT ================= -->
-  <div id="content-stage" class="iris-section min-h-screen relative w-full">
-    <main class="w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 space-y-24">
+  <!-- ========================================================= -->
+  <!-- CONTENT STAGE (Explore + Side Portrait + Previews)        -->
+  <!-- ========================================================= -->
+  <main id="content-stage" class="iris-section relative overflow-hidden">
+    <!-- Subtle Side Half-Portrait (Fades in on scroll from left edge) -->
+    <img
+      id="explore-side-portrait"
+      src="images/hero-portrait.png"
+      alt=""
+      aria-hidden="true"
+    />
 
-      <!-- Mobile Bio Card -->
-      <section class="md:hidden editorial-panel rounded-2xl p-6 border-l-2 border-l-rose-500 scroll-fade">
-        <p class="italic text-rose-300 text-sm">Hi, I'm</p>
-        <h2 class="font-hero-display text-3xl text-white mb-2">CHETHIYA SENARATHNA</h2>
-        <p class="text-xs text-slate-300 leading-relaxed">
-          Electronics & Telecommunication Engineering undergraduate at University of Moratuwa. Building embedded hardware & IoT systems, competing in volleyball, and performing live music.
-        </p>
-      </section>
-
-      <!-- Perspectives Strip -->
-      <section id="explore" class="scroll-fade">
-        <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
-          <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">EXPLORE</h2>
-          <span class="text-xs text-slate-400 uppercase tracking-widest">Selected Disciplines</span>
+    <div class="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-24 pb-32 space-y-24">
+      <!-- EXPLORE BENTO -->
+      <section class="scroll-fade pt-6">
+        <div class="flex items-end justify-between mb-8">
+          <h2 class="font-hero-display text-4xl sm:text-5xl text-white tracking-wide">EXPLORE</h2>
+          <span class="text-[11px] uppercase tracking-[0.22em] text-slate-400">Selected Disciplines</span>
         </div>
-
-        <div id="perspectives-bento-grid" class="grid grid-cols-1 md:grid-cols-12 gap-5 w-full"></div>
+        <div id="perspectives-bento-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Dynamically populated by your existing loadProfileData() -->
+        </div>
       </section>
 
-      <!-- Dynamic Highlights Feed -->
-      <section class="scroll-fade">
-        <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
+      <!-- 1. ACADEMICS PREVIEW SECTION -->
+      <section id="section-academics" class="seq-section">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8 border-b border-white/10 pb-4">
           <div>
-            <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">LATEST WORK</h2>
-            <p class="text-xs text-slate-400 mt-1">Click any card to read the full story</p>
+            <p class="text-[11px] uppercase tracking-[0.24em] text-rose-400 mb-1">01 • Engineering &amp; Tech</p>
+            <h2 class="font-hero-display text-3xl sm:text-5xl text-white">ACADEMICS &amp; PROJECTS</h2>
           </div>
-          <button onclick="openItemEditor()" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500 transition">
-            + Add New Item
-          </button>
+          <a href="academics.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-rose-600/90 border border-white/15 text-xs font-semibold text-white transition">
+            See More →
+          </a>
         </div>
-        <div id="highlights-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full"></div>
+        <div id="preview-academics-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </section>
 
-    </main>
-  </div>
-
-  <!-- 1. Hybrid Article Viewer Modal -->
-  <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
-    <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 relative border border-white/20">
-      <div class="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
-        <span id="modal-category" class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/20">Category</span>
-        <div class="flex items-center gap-2">
-          <button onclick="copyPostLink()" id="copy-link-btn" class="px-3 py-1.5 rounded-full text-xs bg-white/10 hover:bg-white/20 text-slate-200">Copy Link</button>
-          <a id="open-full-page-btn" href="#" class="px-3 py-1.5 rounded-full text-xs bg-white/10 hover:bg-white/20 text-slate-200">Full Page ↗</a>
-          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/40 text-white flex items-center justify-center">✕</button>
-        </div>
-      </div>
-      <div id="modal-image-wrap" class="hidden mb-6 rounded-2xl overflow-hidden border border-white/10"><img id="modal-image" src="" alt="" class="w-full max-h-72 object-cover" /></div>
-      <h2 id="modal-title" class="font-display text-2xl sm:text-3xl font-bold text-white mb-2"></h2>
-      <p id="modal-date" class="text-xs text-slate-400 mb-6"></p>
-      <div id="modal-body" class="text-slate-200 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line"></div>
-      <div id="modal-gallery-wrap" class="hidden mt-6 pt-5 border-t border-white/10">
-        <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Photo Gallery</p>
-        <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-      </div>
-      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10"><a id="modal-external-link" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>
-    </div>
-  </div>
-
-  <!-- 2. Admin Login Modal -->
-  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-    <div class="glass-pill rounded-3xl max-w-sm w-full p-7 border border-white/20">
-      <div class="flex justify-between items-center mb-5">
-        <h3 class="font-display text-lg font-bold text-white">Admin Access</h3>
-        <button onclick="closeAdminLogin()" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <form onsubmit="submitAdminLogin(event)" class="space-y-4">
-        <input type="password" id="admin-password-input" placeholder="Enter Admin Password" required class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-white text-sm" />
-        <p id="admin-login-error" class="text-xs text-red-400 hidden"></p>
-        <button type="submit" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-500 transition">Unlock Edit Mode</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- 3. Profile Editor Modal -->
-  <div id="profile-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-    <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
-      <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
-        <h3 class="font-display text-xl font-bold text-white">Customize Home Page</h3>
-        <button onclick="closeProfileEditor()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
-      </div>
-      <form onsubmit="saveProfileChanges(event)" class="space-y-4 text-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div><label class="text-xs text-slate-400 block mb-1">Top Status Badge</label><input type="text" id="edit-badge" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
-          <div><label class="text-xs text-slate-400 block mb-1">Display Name</label><input type="text" id="edit-name" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
-        </div>
-        <div><label class="text-xs text-slate-400 block mb-1">Intro Bio Paragraph</label><textarea id="edit-bio" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
-        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Quick Snapshot Stats</label><button type="button" onclick="addStatField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add Stat</button></div>
-          <div id="stats-editor-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-        </div>
-        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Perspectives Bento Boxes</label><button type="button" onclick="addPerspectiveBoxField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add New Box</button></div>
-          <div id="perspectives-editor-list" class="space-y-3"></div>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-          <label class="text-xs text-rose-300 font-medium block mb-1.5">Upload / Update CV (PDF)</label>
-          <input type="file" id="edit-cv-file" accept=".pdf" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-rose-500/20 file:text-rose-300" />
-          <p id="current-cv-status" class="text-[11px] text-slate-400 mt-1.5"></p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label class="text-xs text-slate-400 block mb-1">Location</label><input type="text" id="edit-location" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" /></div>
-          <div><label class="text-xs text-slate-400 block mb-1">Contact Email</label><input type="email" id="edit-email" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" /></div>
-        </div>
-        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Social & Profile Links</label><button type="button" onclick="addLinkField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add Link</button></div>
-          <div id="links-editor-list" class="space-y-2"></div>
-        </div>
-        <button type="submit" id="save-profile-btn" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold hover:bg-rose-500 transition">Save All Changes</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- 4. Item Editor Modal -->
-  <div id="item-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-    <div class="glass-pill rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
-      <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
-        <h3 id="item-editor-heading" class="font-display text-xl font-bold text-white">Add New Entry</h3>
-        <button onclick="closeItemEditor()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
-      </div>
-      <form onsubmit="savePortfolioItem(event)" class="space-y-4 text-sm">
-        <input type="hidden" id="item-id" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- 2. SPORTS PREVIEW SECTION -->
+      <section id="section-sports" class="seq-section">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8 border-b border-white/10 pb-4">
           <div>
-            <label class="text-xs text-slate-400 block mb-1">Category</label>
-            <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white">
-              <option value="Projects">Academics & Projects</option>
-              <option value="Certificates">Certificates & Awards</option>
-              <option value="Sports">Sports & Volleyball</option>
-              <option value="Creative">Music, Drama & Volunteering</option>
-              <option value="Blog">Blog / Article</option>
-            </select>
+            <p class="text-[11px] uppercase tracking-[0.24em] text-cyan-400 mb-1">02 • Athletics</p>
+            <h2 class="font-hero-display text-3xl sm:text-5xl text-white">SPORTS &amp; VOLLEYBALL</h2>
           </div>
-          <div><label class="text-xs text-slate-400 block mb-1">Date / Year</label><input type="text" id="item-date" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
+          <a href="sports.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-rose-600/90 border border-white/15 text-xs font-semibold text-white transition">
+            See More →
+          </a>
         </div>
-        <div><label class="text-xs text-slate-400 block mb-1">Title</label><input type="text" id="item-title" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
-        <div><label class="text-xs text-slate-400 block mb-1">Short Summary</label><textarea id="item-summary" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
-        <div><label class="text-xs text-slate-400 block mb-1">Full Detailed Story</label><textarea id="item-content" rows="5" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
-        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
-          <label class="text-xs text-rose-300 font-medium block">Photos (1st photo = Cover Photo, add multiple for gallery)</label>
-          <input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-rose-500/20 file:text-rose-300" />
-          <input type="hidden" id="item-image-url" />
-          <div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
+        <div id="preview-sports-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+
+      <!-- 3. CREATIVE PREVIEW SECTION -->
+      <section id="section-creative" class="seq-section">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-8 border-b border-white/10 pb-4">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.24em] text-amber-300 mb-1">03 • Arts &amp; Community</p>
+            <h2 class="font-hero-display text-3xl sm:text-5xl text-white">CREATIVE &amp; VOLUNTEERING</h2>
+          </div>
+          <a href="creative.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-rose-600/90 border border-white/15 text-xs font-semibold text-white transition">
+            See More →
+          </a>
         </div>
-        <div><label class="text-xs text-slate-400 block mb-1">External Link (Optional)</label><input type="url" id="item-link" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
-        <button type="submit" id="save-item-btn" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold hover:bg-rose-500 transition">Publish Entry</button>
-      </form>
+        <div id="preview-creative-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
     </div>
+  </main>
+
+  <!-- VERSION 1 FLOATING SOCIAL / PROFILE LINKS DOCK -->
+  <div id="v1-social-dock" class="v1-dock fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full flex items-center gap-2 sm:gap-3">
+    <a id="dock-github" href="https://github.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">GitHub</a>
+    <a id="dock-linkedin" href="https://linkedin.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">LinkedIn</a>
+    <a id="dock-instagram" href="https://instagram.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">Instagram</a>
+    <a id="dock-facebook" href="https://facebook.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">Facebook</a>
   </div>
 
-  <!-- GSAP & ScrollTrigger -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js"></script>
-
+  <!-- GSAP & Dynamic Loaders -->
   <script>
+    // Preserve V1 dynamic D1 loaders & Admin hooks
     loadProfileData();
-    loadPortfolioItems('highlights-grid', 'all', 6);
+    loadPortfolioItems('preview-academics-grid', 'academics', 3);
+    loadPortfolioItems('preview-sports-grid', 'sports', 3);
+    loadPortfolioItems('preview-creative-grid', 'creative', 3);
 
     gsap.registerPlugin(ScrollTrigger);
 
-    // 0. Count-Up Function (runs automatically on page load)
     function runStatsCountUp() {
       document.querySelectorAll('.stat-counter').forEach((el) => {
         const target = parseFloat(el.dataset.target);
         const decimals = parseInt(el.dataset.decimals || '0', 10);
         const obj = { val: 0 };
-
         gsap.to(obj, {
           val: target,
           duration: 1.5,
           ease: 'power2.out',
-          onUpdate: () => {
-            el.textContent = obj.val.toFixed(decimals);
-          }
+          onUpdate: () => { el.textContent = obj.val.toFixed(decimals); }
         });
       });
     }
 
-    // 1. Setup Smooth Scroll Zoom Effect (only attached AFTER intro finishes so it never flashes/hides!)
     function initHeroScrollZoom() {
       gsap.to('#hero-giant-word', {
         scale: 1.22,
@@ -324,12 +190,7 @@
         opacity: 0.72,
         ease: 'none',
         immediateRender: false,
-        scrollTrigger: {
-          trigger: '#hero-stage',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6
-        }
+        scrollTrigger: { trigger: '#hero-stage', start: 'top top', end: 'bottom top', scrub: 0.6 }
       });
 
       gsap.to('#hero-portrait-wrap', {
@@ -337,27 +198,33 @@
         y: -25,
         ease: 'none',
         immediateRender: false,
-        scrollTrigger: {
-          trigger: '#hero-stage',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6
-        }
+        scrollTrigger: { trigger: '#hero-stage', start: 'top top', end: 'bottom top', scrub: 0.6 }
       });
 
       gsap.to('#scroll-hint', {
         opacity: 0,
         immediateRender: false,
-        scrollTrigger: {
-          trigger: '#hero-stage',
-          start: 'top top',
-          end: '+=150',
-          scrub: true
-        }
+        scrollTrigger: { trigger: '#hero-stage', start: 'top top', end: '+=150', scrub: true }
       });
+
+      // Side Half-Portrait fade-in inside Explore section
+      gsap.fromTo('#explore-side-portrait',
+        { opacity: 0, x: -70 },
+        {
+          opacity: 0.34,
+          x: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#content-stage',
+            start: 'top 78%',
+            end: 'top 20%',
+            scrub: 0.8
+          }
+        }
+      );
     }
 
-    // 2. Page Load Entrance Animation (ALL hero elements + stats load immediately)
+    // Initial Load-in Timeline
     const introTl = gsap.timeline({
       defaults: { ease: 'power3.out' },
       onComplete: initHeroScrollZoom
@@ -368,6 +235,7 @@
     gsap.set('#hero-top-tag', { opacity: 0, y: -18 });
     gsap.set('#hero-left-hud', { opacity: 0, x: -30 });
     gsap.set('#hero-right-hud', { opacity: 0, x: 30 });
+    gsap.set('#v1-social-dock', { opacity: 0, y: 20 });
     gsap.set('nav', { opacity: 0, y: -15 });
     gsap.set('#scroll-hint', { opacity: 0, y: 10 });
 
@@ -379,47 +247,22 @@
       .to('#hero-left-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
       .to('#hero-right-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
       .add(runStatsCountUp, 0.5)
+      .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.65)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
 
-    // 3. Subtle Fade + Slight Lift for Below-the-Fold Sections (one-time)
-    document.querySelectorAll('.scroll-fade').forEach((section) => {
+    // Sequential Section Transitions (Academics → Sports → Creative)
+    document.querySelectorAll('.seq-section').forEach((section) => {
       gsap.from(section, {
-        y: 22,
+        y: 60,
         opacity: 0,
-        duration: 0.65,
-        ease: 'power2.out',
+        scale: 0.97,
+        duration: 0.85,
+        ease: 'power3.out',
         scrollTrigger: {
           trigger: section,
-          start: 'top 88%',
+          start: 'top 82%',
           once: true
         }
       });
     });
-
-    // 4. Subtle Stagger for Dynamic D1 Cards once rendered
-    const gridObserver = new MutationObserver(() => {
-      ['perspectives-bento-grid', 'highlights-grid'].forEach((id) => {
-        const grid = document.getElementById(id);
-        if (!grid || grid.dataset.animated === 'true') return;
-        const cards = grid.children;
-        if (cards.length > 0) {
-          grid.dataset.animated = 'true';
-          gsap.from(cards, {
-            y: 18,
-            opacity: 0,
-            duration: 0.5,
-            stagger: 0.08,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: grid,
-              start: 'top 88%',
-              once: true
-            }
-          });
-        }
-      });
-    });
-    gridObserver.observe(document.getElementById('content-stage'), { childList: true, subtree: true });
   </script>
-</body>
-</html>
