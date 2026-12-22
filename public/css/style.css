@@ -23,39 +23,22 @@ body {
   margin: 0;
 }
 
-/* Giant Background Typography — Dark 3D + Perspective Tilt (15px depth) */
+/* Giant Background Typography */
 .font-hero-display {
   font-family: 'Anton', sans-serif;
   letter-spacing: -0.01em;
-  line-height: 1.05;
+  line-height: 0.85;
   text-transform: uppercase;
 }
 
 .portfolio-giant-text {
   font-size: clamp(5rem, 23vw, 22rem);
-  padding: 0.12em 0.08em 0.08em;
-  color: rgba(145, 22, 34, 0.52);
-  -webkit-text-stroke: 2px rgba(255, 80, 90, 0.48);
-  transform: perspective(900px) rotateX(8deg) scaleY(1.03);
-  transform-origin: center center;
-  text-shadow:
-    0 1px 0 #3a080c,
-    0 2px 0 #36070b,
-    0 3px 0 #32060a,
-    0 4px 0 #2e0609,
-    0 5px 0 #2a0508,
-    0 6px 0 #260507,
-    0 7px 0 #220406,
-    0 8px 0 #1f0406,
-    0 9px 0 #1b0305,
-    0 10px 0 #180304,
-    0 11px 0 #150204,
-    0 12px 0 #120203,
-    0 13px 0 #0f0102,
-    0 14px 0 #0c0102,
-    0 15px 0 #090101,
-    0 22px 42px rgba(0, 0, 0, 0.85),
-    0 0 36px rgba(225, 29, 72, 0.22);
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 80, 90, 0.55);
+  background: linear-gradient(180deg, rgba(255, 90, 100, 0.55) 0%, rgba(160, 15, 25, 0.15) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 28px rgba(225, 29, 72, 0.35));
   user-select: none;
   pointer-events: none;
 }
@@ -70,7 +53,7 @@ body {
 }
 
 .editorial-card {
-  background: rgba(14, 4, 5, 0.82);
+  background: rgba(14, 4, 5, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
@@ -87,110 +70,11 @@ body {
           drop-shadow(18px 10px 35px rgba(34, 211, 238, 0.22));
 }
 
-/* Post-load Idle Floating & Subtle Breathing Animations */
-@keyframes hudFloatLeft {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-7px); }
-}
-
-@keyframes hudFloatRight {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(7px); }
-}
-
-@keyframes panelGlowPulse {
-  0%, 100% {
-    border-color: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
-  }
-  50% {
-    border-color: rgba(225, 29, 72, 0.35);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(225, 29, 72, 0.14);
-  }
-}
-
-.hud-idle-left {
-  animation: hudFloatLeft 6s ease-in-out infinite;
-}
-
-.hud-idle-right {
-  animation: hudFloatRight 6.8s ease-in-out infinite;
-}
-
-.hud-idle-glow {
-  animation: panelGlowPulse 5.5s ease-in-out infinite;
-}
-
-/* Seamless blend from Hero crimson into Explore section */
+/* Iris Transition Layer */
 .iris-section {
   position: relative;
-  z-index: 15;
-  background: linear-gradient(
-    180deg,
-    rgba(11, 2, 2, 0) 0%,
-    rgba(11, 2, 2, 0.72) 120px,
-    rgba(10, 5, 5, 0.96) 240px,
-    #0a0505 340px,
-    #0a0505 100%
-  );
-  margin-top: -160px;
-  padding-top: 160px;
-}
-
-/* Soft fade at the very bottom of the Hero portrait */
-#hero-stage::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 220px;
-  background: linear-gradient(
-    180deg,
-    rgba(11, 2, 2, 0) 0%,
-    rgba(11, 2, 2, 0.75) 65%,
-    #0a0505 100%
-  );
-  pointer-events: none;
-  z-index: 12;
-}
-
-/* Side Half-Portrait Watermark in Explore Section */
-#explore-side-portrait {
-  position: absolute;
-  left: -6%;
-  top: 4%;
-  width: min(44vw, 520px);
-  max-height: 82vh;
-  opacity: 0;
-  pointer-events: none;
-  user-select: none;
-  z-index: 1;
-  filter: drop-shadow(-14px 8px 30px rgba(225, 29, 72, 0.25))
-          drop-shadow(12px 8px 28px rgba(34, 211, 238, 0.16));
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%),
-                      linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 18%, rgba(0,0,0,1) 80%, rgba(0,0,0,0) 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%);
-}
-
-/* Version 1 Floating Social/Profile Dock */
-.v1-dock {
-  background: rgba(12, 3, 4, 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
-}
-
-.v1-dock a {
-  transition: transform 0.22s ease, background-color 0.22s ease, color 0.22s ease;
-}
-
-.v1-dock a:hover {
-  transform: translateY(-4px) scale(1.06);
-  background: rgba(225, 29, 72, 0.22);
-  color: #fff;
+  z-index: 10;
+  background: #0a0505;
 }
 
 /* Subtle HUD Brackets */
