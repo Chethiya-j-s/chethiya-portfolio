@@ -1,10 +1,221 @@
-body {
-  background-color: #07090e;
-  color: #f8fafc;
-  overflow-x: hidden;
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+
+:root {
+  --bg-deep: #0b0202;
+  --bg-crimson: #2a0404;
+  --accent-red: #e11d48;
+  --accent-red-soft: rgba(225, 29, 72, 0.25);
+  --accent-cyan: #22d3ee;
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
 }
 
-/* iOS Liquid Glass Effect */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: radial-gradient(circle at 50% 35%, var(--bg-crimson) 0%, #140202 45%, var(--bg-deep) 100%);
+  background-attachment: fixed;
+  color: var(--text-main);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  margin: 0;
+}
+
+/* Giant Background Typography — Dark 3D + Perspective Tilt (15px depth) */
+.font-hero-display {
+  font-family: 'Anton', sans-serif;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.portfolio-giant-text {
+  font-size: clamp(5rem, 23vw, 22rem);
+  padding: 0.12em 0.08em 0.08em;
+  color: rgba(145, 22, 34, 0.52);
+  -webkit-text-stroke: 2px rgba(255, 80, 90, 0.48);
+  transform: perspective(900px) rotateX(8deg) scaleY(1.03);
+  transform-origin: center center;
+  text-shadow:
+    0 1px 0 #3a080c,
+    0 2px 0 #36070b,
+    0 3px 0 #32060a,
+    0 4px 0 #2e0609,
+    0 5px 0 #2a0508,
+    0 6px 0 #260507,
+    0 7px 0 #220406,
+    0 8px 0 #1f0406,
+    0 9px 0 #1b0305,
+    0 10px 0 #180304,
+    0 11px 0 #150204,
+    0 12px 0 #120203,
+    0 13px 0 #0f0102,
+    0 14px 0 #0c0102,
+    0 15px 0 #090101,
+    0 22px 42px rgba(0, 0, 0, 0.85),
+    0 0 36px rgba(225, 29, 72, 0.22);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Editorial Dark Glass Cards (V2 Hero HUDs) */
+.editorial-panel {
+  background: rgba(15, 4, 5, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.editorial-card {
+  background: rgba(14, 4, 5, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.editorial-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(225, 29, 72, 0.55);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(225, 29, 72, 0.15);
+}
+
+/* Portrait Rim Glow (matches red/blue lighting) */
+.hero-portrait-img {
+  filter: drop-shadow(-18px 10px 35px rgba(225, 29, 72, 0.32))
+          drop-shadow(18px 10px 35px rgba(34, 211, 238, 0.22));
+}
+
+/* Post-load Idle Floating & Subtle Breathing Animations */
+@keyframes hudFloatLeft {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes hudFloatRight {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(7px); }
+}
+
+@keyframes panelGlowPulse {
+  0%, 100% {
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+  50% {
+    border-color: rgba(225, 29, 72, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(225, 29, 72, 0.14);
+  }
+}
+
+.hud-idle-left {
+  animation: hudFloatLeft 6s ease-in-out infinite;
+}
+
+.hud-idle-right {
+  animation: hudFloatRight 6.8s ease-in-out infinite;
+}
+
+.hud-idle-glow {
+  animation: panelGlowPulse 5.5s ease-in-out infinite;
+}
+
+/* Seamless blend from Hero crimson into Explore section */
+.iris-section {
+  position: relative;
+  z-index: 15;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 2, 2, 0) 0%,
+    rgba(11, 2, 2, 0.72) 120px,
+    rgba(10, 5, 5, 0.96) 240px,
+    #0a0505 340px,
+    #0a0505 100%
+  );
+  margin-top: -160px;
+  padding-top: 160px;
+}
+
+/* Soft fade at the very bottom of the Hero portrait */
+#hero-stage::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 220px;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 2, 2, 0) 0%,
+    rgba(11, 2, 2, 0.75) 65%,
+    #0a0505 100%
+  );
+  pointer-events: none;
+  z-index: 12;
+}
+
+/* Side Half-Portrait Watermark in Explore Section */
+#explore-side-portrait {
+  position: absolute;
+  left: -6%;
+  top: 4%;
+  width: min(44vw, 520px);
+  max-height: 82vh;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  filter: drop-shadow(-14px 8px 30px rgba(225, 29, 72, 0.25))
+          drop-shadow(12px 8px 28px rgba(34, 211, 238, 0.16));
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.5) 55%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.5) 55%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* Version 1 Floating Social/Profile Dock */
+.v1-dock {
+  background: rgba(12, 3, 4, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.v1-dock a {
+  transition: transform 0.22s ease, background-color 0.22s ease, color 0.22s ease;
+}
+
+.v1-dock a:hover {
+  transform: translateY(-4px) scale(1.06);
+  background: rgba(225, 29, 72, 0.22);
+  color: #fff;
+}
+
+/* Subtle HUD Brackets */
+.hud-frame::before,
+.hud-frame::after {
+  content: '';
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  border-color: rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  z-index: 30;
+}
+.hud-frame::before {
+  top: 18px;
+  left: 18px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.hud-frame::after {
+  bottom: 18px;
+  right: 18px;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+
+/* iOS Liquid Glass Effect (V1 Backwards Compatibility — Crimson Tuned) */
 .liquid-glass {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
   backdrop-filter: blur(22px) saturate(160%);
@@ -16,31 +227,31 @@ body {
 
 .liquid-glass:hover {
   transform: translateY(-4px);
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(225, 29, 72, 0.45);
   box-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.3);
 }
 
 .glass-pill {
-  background: rgba(15, 20, 30, 0.72);
+  background: rgba(12, 3, 4, 0.82);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* Fluid Water / Aurora Background Blobs */
+/* Fluid Background Blobs (Subtle compatibility for subpages) */
 .blob {
   position: fixed;
   border-radius: 50%;
   filter: blur(90px);
-  opacity: 0.45;
+  opacity: 0.22;
   z-index: -1;
   animation: floatBlob 18s infinite alternate ease-in-out;
   pointer-events: none;
 }
-.blob-1 { width: 420px; height: 420px; background: radial-gradient(circle, #3b82f6, #1d4ed8); top: -10%; left: -8%; }
+.blob-1 { width: 420px; height: 420px; background: radial-gradient(circle, #e11d48, #4c0519); top: -10%; left: -8%; }
 .blob-2 { width: 380px; height: 380px; background: radial-gradient(circle, #06b6d4, #0f766e); bottom: 5%; right: -5%; animation-delay: -6s; }
-.blob-3 { width: 300px; height: 300px; background: radial-gradient(circle, #6366f1, #312e81); top: 40%; left: 45%; animation-delay: -12s; }
+.blob-3 { width: 300px; height: 300px; background: radial-gradient(circle, #9f1239, #2a0404); top: 40%; left: 45%; animation-delay: -12s; }
 
 @keyframes floatBlob {
   0% { transform: translate(0, 0) scale(1); }
