@@ -133,7 +133,7 @@
     </div>
   </section>
 
-  <!-- Subtle Fixed Side Half-Portrait (Always centered on left middle while scrolling content) -->
+  <!-- Subtle Fixed Side Half-Portrait (Always centered on right middle while scrolling content) -->
   <img
     id="explore-side-portrait"
     src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
@@ -399,11 +399,11 @@
         }
       });
 
-      // Fixed Side Half-Portrait: fades in ONLY after Hero portrait scrolls out of view
+      // Fixed Side Half-Portrait: fades in from RIGHT side after Hero portrait scrolls out
       gsap.fromTo('#explore-side-portrait',
-        { opacity: 0, x: -70 },
+        { opacity: 0, x: 70 },
         {
-          opacity: 0.34,
+          opacity: 0.48,
           x: 0,
           ease: 'none',
           scrollTrigger: {
