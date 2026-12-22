@@ -51,7 +51,7 @@
   </div>
 
   <!-- ================= STAGE 1: FULL-SCREEN HERO ================= -->
-  <section id="hero-stage" class="relative w-full h-screen overflow-hidden flex items-center justify-center">
+  <section id="hero-stage" class="relative w-full h-screen overflow-hidden flex items-center justify-center z-10">
     <!-- Top Subtitle (Fixed spacing so hair is never obscured) -->
     <div id="hero-top-tag" class="absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 text-center w-full px-4">
       <p class="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-slate-200/90 font-medium">
@@ -133,16 +133,16 @@
     </div>
   </section>
 
+  <!-- Subtle Fixed Side Half-Portrait (Always centered on left middle while scrolling content) -->
+  <img
+    id="explore-side-portrait"
+    src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
+    alt=""
+    aria-hidden="true"
+  />
+
   <!-- ================= STAGE 2: FULL-SCREEN EDGE-TO-EDGE CONTENT ================= -->
   <div id="content-stage" class="iris-section min-h-screen relative w-full overflow-hidden">
-    <!-- Subtle Side Half-Portrait (Fades in on scroll from left edge) -->
-    <img
-      id="explore-side-portrait"
-      src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
-      alt=""
-      aria-hidden="true"
-    />
-
     <main class="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-32 space-y-24">
 
       <!-- Mobile Bio Card -->
@@ -359,7 +359,7 @@
       });
     }
 
-    // 1. Setup Smooth Scroll Zoom Effect & Side Half-Portrait (only after intro finishes)
+    // 1. Setup Smooth Scroll Zoom Effect & Fixed Side Half-Portrait
     function initHeroScrollZoom() {
       gsap.to('#hero-giant-word', {
         scale: 1.22,
@@ -399,7 +399,7 @@
         }
       });
 
-      // Side Half-Portrait fade-in inside Explore section
+      // Fixed Side Half-Portrait fade-in & stays centered on left while scrolling content
       gsap.fromTo('#explore-side-portrait',
         { opacity: 0, x: -70 },
         {
