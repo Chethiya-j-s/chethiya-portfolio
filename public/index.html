@@ -629,6 +629,39 @@
       document.fonts.ready.then(() => ScrollTrigger.refresh());
     }
     window.addEventListener('load', () => ScrollTrigger.refresh());
+    let resizeTimer;
+    let lastIsDesktop = window.innerWidth >= 1024;
+
+    function syncHeroLayoutOnResize() {
+      const isDesktop = window.innerWidth >= 1024;
+      const targets = [
+        '#hero-giant-word',
+        '#hero-portrait-wrap',
+        '#hero-top-tag',
+        '#hero-left-hud',
+        '#hero-right-hud',
+        '#v1-social-dock'
+      ];
+
+      if (isDesktop !== lastIsDesktop) {
+        lastIsDesktop = isDesktop;
+        targets.forEach((sel) => {
+          const el = document.querySelector(sel);
+          if (!el) return;
+          gsap.killTweensOf(el);
+          gsap.set(el, { clearProps: 'transform,opacity,x,y,scale' });
+        });
+      }
+
+      if (typeof ScrollTrigger !== 'undefined') {
+        ScrollTrigger.refresh();
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(syncHeroLayoutOnResize, 120);
+    });
   </script>
 </body>
 </html>

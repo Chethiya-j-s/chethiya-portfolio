@@ -502,6 +502,11 @@ body.admin-active .admin-block:not(.hidden) {
     margin-top: 0 !important;
     padding-top: 32px !important;
   }
+  #hero-giant-word {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
   #hero-stage::after {
     height: 120px;
   }
