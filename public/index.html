@@ -51,9 +51,9 @@
   </div>
 
   <!-- ================= STAGE 1: FULL-SCREEN HERO ================= -->
-  <section id="hero-stage" class="relative w-full min-h-screen md:h-screen overflow-hidden flex flex-col md:flex-row items-center justify-start md:justify-center pt-20 pb-28 md:pt-0 md:pb-0 z-10">
+  <section id="hero-stage" class="relative w-full min-h-screen lg:h-screen overflow-hidden flex flex-col lg:flex-row items-center justify-start lg:justify-center pt-20 pb-28 lg:pt-0 lg:pb-0 z-10">
     <!-- Top Tag -->
-    <div id="hero-top-tag" class="relative md:absolute md:top-20 lg:top-24 md:left-1/2 md:-translate-x-1/2 z-20 text-center w-full px-4 mb-1 md:mb-0">
+    <div id="hero-top-tag" class="relative lg:absolute lg:top-20 xl:top-24 lg:left-1/2 lg:-translate-x-1/2 z-20 text-center w-full px-4 mb-1 lg:mb-0">
       <p class="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-slate-200/90 font-medium">
         Electronic &amp; Telecommunication Engineering Undergraduate
       </p>
@@ -63,18 +63,18 @@
     </div>
 
     <!-- Giant Text (Behind portrait — overlaps on BOTH mobile & desktop) -->
-    <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute top-[210px] sm:top-[200px] md:top-1/2 md:-translate-y-1/2 left-1/2 -translate-x-1/2 z-0 text-center whitespace-nowrap">
+    <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute top-[210px] sm:top-[200px] lg:top-1/2 lg:-translate-y-1/2 left-1/2 -translate-x-1/2 z-0 text-center whitespace-nowrap">
       PORTFOLIO
     </h1>
 
-    <!-- Portrait (Centered, blends cleanly with edges faded) -->
-    <div id="hero-portrait-wrap" class="relative md:relative z-10 h-[56vh] sm:h-[62vh] md:h-[68vh] lg:h-[75vh] w-full md:w-auto flex items-end justify-center pointer-events-none select-none mt-4 md:mt-24 lg:mt-28">
-      <div id="hero-avatar-media" class="h-full w-full md:w-auto flex items-end justify-center">
+    <!-- Portrait -->
+    <div id="hero-portrait-wrap" class="relative z-10 h-[56vh] sm:h-[62vh] lg:h-[68vh] xl:h-[75vh] w-full lg:w-auto flex items-end justify-center pointer-events-none select-none mt-4 lg:mt-24 xl:mt-28">
+      <div id="hero-avatar-media" class="h-full w-full lg:w-auto flex items-end justify-center">
         <img
           id="hero-portrait"
           src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
           alt="Chethiya Senarathna"
-          class="hero-portrait-img avatar-media-img h-full w-auto max-w-[92vw] md:max-w-none object-contain object-bottom"
+          class="hero-portrait-img avatar-media-img h-full w-auto max-w-[92vw] lg:max-w-none object-contain object-bottom"
         />
       </div>
     </div>
@@ -90,15 +90,15 @@
       <input id="hero-avatar-quick-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('v2_hero', this)" class="hidden" />
     </div>
 
-    <!-- Mobile Overlap Stack: Pulls up over the TORSO ONLY (keeps face 100% clear) -->
-    <div class="relative z-20 w-[92%] max-w-[360px] flex flex-col gap-3.5 -mt-[22vh] sm:-mt-[24vh] md:contents">
+    <!-- Mobile & Narrow Window Stack: Pulls up over the TORSO ONLY (keeps face 100% clear) -->
+    <div class="relative z-20 w-[92%] max-w-[380px] flex flex-col gap-3.5 -mt-[22vh] sm:-mt-[24vh] lg:contents">
       
-      <!-- 1. RIGHT HUD PANEL ("Hi, I'm Chethiya..." — FIRST on mobile, right side on desktop) -->
-      <div id="hero-right-hud" class="relative md:absolute md:right-6 lg:right-20 xl:right-28 md:top-1/2 md:-translate-y-1/2 z-20 w-full md:w-[320px] lg:w-[360px]">
-        <div class="mb-2.5 text-center md:text-left">
+      <!-- 1. RIGHT HUD PANEL ("Hi, I'm Chethiya..." — FIRST on mobile/narrow lap, right side on full desktop) -->
+      <div id="hero-right-hud" class="relative lg:absolute lg:right-10 xl:right-28 lg:top-1/2 lg:-translate-y-1/2 z-20 w-full lg:w-[320px] xl:w-[360px]">
+        <div class="mb-2.5 text-center lg:text-left">
           <p class="italic text-rose-300 text-lg font-light">Hi, I'm</p>
-          <h2 id="hero-name" class="font-hero-display text-3xl sm:text-4xl lg:text-5xl text-white leading-[0.95]">
-            CHETHIYA<br class="hidden md:block"/> <span class="md:hidden"> </span>SENARATHNA
+          <h2 id="hero-name" class="font-hero-display text-3xl sm:text-4xl xl:text-5xl text-white leading-[0.95]">
+            CHETHIYA<br class="hidden lg:block"/> <span class="lg:hidden"> </span>SENARATHNA
           </h2>
         </div>
         <div class="editorial-panel hud-idle-right hud-idle-glow rounded-2xl p-4 sm:p-5 border-l-2 border-l-rose-500">
@@ -113,8 +113,8 @@
         </div>
       </div>
 
-      <!-- 2. LEFT HUD PANEL (Stats / Island Rank + What I Do — SECOND on mobile, left bottom on desktop) -->
-      <div id="hero-left-hud" class="relative md:absolute md:left-6 lg:left-20 xl:left-28 md:bottom-16 lg:bottom-20 z-20 space-y-3.5 w-full md:w-[310px] lg:w-[345px]">
+      <!-- 2. LEFT HUD PANEL (Stats / Island Rank + What I Do — SECOND on mobile/narrow lap, left bottom on full desktop) -->
+      <div id="hero-left-hud" class="relative lg:absolute lg:left-10 xl:left-28 lg:bottom-16 xl:bottom-20 z-20 space-y-3.5 w-full lg:w-[310px] xl:w-[345px]">
         <div class="editorial-panel hud-idle-left hud-idle-glow rounded-2xl p-4 sm:p-5">
           <div class="grid grid-cols-[1fr_0.85fr_1.3fr] gap-3 text-left">
             <div>
@@ -144,7 +144,7 @@
 
     </div>
 
-    <div id="scroll-hint" class="hidden sm:flex absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400 pointer-events-none">
+    <div id="scroll-hint" class="hidden lg:flex absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400 pointer-events-none">
       <span>Scroll</span>
       <span class="w-px h-6 bg-gradient-to-b from-rose-500 to-transparent"></span>
     </div>
