@@ -9,7 +9,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body class="theme-cyan min-h-screen antialiased hud-frame selection:bg-cyan-500/40 selection:text-white">
   <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
@@ -31,7 +31,7 @@
   </div>
   <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-28 sm:pt-36 pb-24 lg:overflow-visible">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start lg:overflow-visible">
-      <div class="lg:col-span-8 min-w-0">
+      <div class="lg:col-span-7 min-w-0">
         <header class="mb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-white/10 pb-8">
           <div class="lg:col-span-12">
             <span class="px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/20">Athletics</span>
@@ -43,8 +43,8 @@
         </header>
         <div id="sports-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full"></div>
       </div>
-      <aside class="lg:col-span-4 lg:sticky lg:top-28 lg:self-start lg:transform-none flex justify-center lg:justify-end">
-        <div class="subpage-avatar-stage w-full max-w-[340px]">
+      <aside class="lg:col-span-5 lg:sticky lg:top-[calc(50vh-210px)] lg:self-start lg:transform-none flex justify-center">
+        <div class="subpage-avatar-stage w-full max-w-[360px] lg:max-w-[420px] origin-center">
           <div data-avatar-slot="v2_sports"></div>
         </div>
       </aside>
@@ -98,7 +98,7 @@
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=7"></script>
+  <script src="js/main.js?v=8"></script>
   <script>
     loadProfileData().then(() => initSubpageHeroAnimation());
     loadPortfolioItems('sports-grid', 'Sports', 50, { accent: 'cyan' });
