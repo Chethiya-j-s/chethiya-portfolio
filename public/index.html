@@ -139,7 +139,7 @@
 
   <!-- ================= STAGE 2: FULL-SCREEN EDGE-TO-EDGE CONTENT ================= -->
   <div id="content-stage" class="iris-section min-h-screen relative w-full overflow-hidden">
-    <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-48 space-y-24">
+    <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-[34vh] space-y-24">
 
       <section class="md:hidden editorial-panel rounded-2xl p-6 border-l-2 border-l-rose-500 scroll-fade">
         <p class="italic text-rose-300 text-sm">Hi, I'm</p>
@@ -490,12 +490,12 @@
       );
     });
 
-    // --- Scroll Choreography Timing (adjust if you want it even higher up) ---
-    const TITLE_START = 'top 90%';      // Title starts sliding in from the side
-    const TITLE_END = 'top 66%';        // Title settles into final position
-    const CARD_START_RATIO = 0.62;      // Cards trigger once section hits 62% of viewport height
+    // --- Scroll Choreography Timing (higher start + slower glide) ---
+    const TITLE_START = 'top 75%';      // Starts when section comes comfortably into view
+    const TITLE_END = 'top 42%';        // Long scroll distance so the title slides in slowly
+    const CARD_START_RATIO = 0.44;      // Cards start just as the title settles into place
     const CARD_START = `top ${Math.round(CARD_START_RATIO * 100)}%`;
-    const CARD_RESET = 'top 92%';       // Cards reset only when scrolled well back up (no flicker)
+    const CARD_RESET = 'top 80%';       // Reset only when scrolled well back up (no flicker)
 
     function animateSectionCards(grid, section) {
       if (!grid) return;
@@ -509,7 +509,7 @@
 
       const hideCards = () => {
         gsap.killTweensOf(cards);
-        gsap.set(cards, { transition: 'none', y: 40, opacity: 0, scale: 0.95 });
+        gsap.set(cards, { transition: 'none', y: 44, opacity: 0, scale: 0.95 });
         isShown = false;
       };
 
@@ -520,13 +520,13 @@
         gsap.set(cards, { transition: 'none' });
         gsap.fromTo(
           cards,
-          { y: 40, opacity: 0, scale: 0.95 },
+          { y: 44, opacity: 0, scale: 0.95 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            duration: 0.62,
-            stagger: 0.11,
+            duration: 0.75,
+            stagger: 0.14,
             ease: 'power3.out',
             overwrite: true,
             clearProps: 'transform,transition'
@@ -541,7 +541,7 @@
         hideCards();
       }
 
-      // Play staggered card entrance after the title settles into place
+      // Play staggered card entrance once the title is nearly locked in
       grid._cardTrigger = ScrollTrigger.create({
         trigger: section,
         start: CARD_START,
@@ -563,13 +563,13 @@
       const line = section.querySelector('.seq-line');
       const grid = section.querySelector('[id^="preview-"]');
 
-      // 1. Scroll-scrubbed title slide from left, button from right, divider line draw
+      // 1. Slow scroll-scrubbed title glide from left, button from right, line draw
       const headerTl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
           start: TITLE_START,
           end: TITLE_END,
-          scrub: 0.5
+          scrub: 1.4
         }
       });
 
@@ -577,7 +577,7 @@
         headerTl.fromTo(
           titleBlock,
           { x: -110, opacity: 0 },
-          { x: 0, opacity: 1, ease: 'power2.out' },
+          { x: 0, opacity: 1, duration: 1, ease: 'none' },
           0
         );
       }
@@ -585,9 +585,9 @@
       if (actionBlock) {
         headerTl.fromTo(
           actionBlock,
-          { x: 50, opacity: 0 },
-          { x: 0, opacity: 1, ease: 'power2.out' },
-          0.1
+          { x: 55, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.85, ease: 'none' },
+          0.15
         );
       }
 
@@ -595,8 +595,8 @@
         headerTl.fromTo(
           line,
           { scaleX: 0 },
-          { scaleX: 1, ease: 'power2.inOut' },
-          0.08
+          { scaleX: 1, duration: 0.9, ease: 'none' },
+          0.1
         );
       }
 
