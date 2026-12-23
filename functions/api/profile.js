@@ -19,23 +19,39 @@ function extractProfileMediaUrls(row) {
   pushUrl(row.avatar_url);
   pushUrl(row.cv_url);
 
-  if (row.perspectives && typeof row.perspectives === 'string') {
+  let parsed = null;
+  if (typeof row.perspectives === 'string' && row.perspectives.trim()) {
     try {
-      const parsed = JSON.parse(row.perspectives);
-      if (parsed && typeof parsed === 'object') {
-        if (parsed.avatars && typeof parsed.avatars === 'object') {
-          Object.values(parsed.avatars).forEach(pushUrl);
-        }
-        if (parsed.v2_avatars && typeof parsed.v2_avatars === 'object') {
-          Object.values(parsed.v2_avatars).forEach(pushUrl);
-        }
-      }
+      parsed = JSON.parse(row.perspectives);
     } catch {
-      // Ignore malformed JSON from legacy rows
+      parsed = null;
+    }
+  } else if (row.perspectives && typeof row.perspectives === 'object') {
+    parsed = row.perspectives;
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    if (parsed.avatars && typeof parsed.avatars === 'object') {
+      Object.values(parsed.avatars).forEach(pushUrl);
+    }
+    if (parsed.v2_avatars && typeof parsed.v2_avatars === 'object') {
+      Object.values(parsed.v2_avatars).forEach(pushUrl);
     }
   }
 
   return urls;
+}
+
+async function isReferencedInItems(env, url) {
+  try {
+    const { results } = await env.DB
+      .prepare('SELECT image_url FROM items WHERE image_url LIKE ?')
+      .bind(`%${url}%`)
+      .all();
+    return (results || []).some(r => String(r.image_url || '').includes(url));
+  } catch {
+    return false;
+  }
 }
 
 export async function onRequestGet({ env }) {
@@ -58,6 +74,10 @@ export async function onRequestPost({ request, env }) {
     const existing = await env.DB.prepare(
       'SELECT avatar_url, cv_url, perspectives FROM profile WHERE id = 1'
     ).first();
+
+    const perspectivesStr = typeof p.perspectives === 'string'
+      ? p.perspectives
+      : (p.perspectives ? JSON.stringify(p.perspectives) : '');
 
     await env.DB.prepare(`
       INSERT INTO profile (
@@ -89,19 +109,35 @@ export async function onRequestPost({ request, env }) {
       p.avatar_url || '', p.cv_url || '', p.badge || '', p.name || '', p.bio || '', p.location || '',
       p.stat1_val || '', p.stat1_lbl || '', p.stat2_val || '', p.stat2_lbl || '', p.stat3_val || '', p.stat3_lbl || '',
       p.academics_desc || '', p.sports_desc || '', p.creative_desc || '',
-      p.email || '', p.github || '', p.linkedin || '', p.perspectives || ''
+      p.email || '', p.github || '', p.linkedin || '', perspectivesStr
     ).run();
 
     // Cleanup removed Cloudinary assets only after D1 write succeeds
     const oldUrls = extractProfileMediaUrls(existing);
-    const newUrls = extractProfileMediaUrls(p);
-    const urlsToDelete = [...oldUrls].filter(u => !newUrls.has(u) && !PROTECTED_URLS.has(u));
+    const newUrls = extractProfileMediaUrls({ ...p, perspectives: perspectivesStr });
+    const candidates = [...oldUrls].filter(u => !newUrls.has(u) && !PROTECTED_URLS.has(u));
 
-    if (urlsToDelete.length > 0) {
-      await deleteUrlsFromCloudinary(urlsToDelete, env);
+    const urlsToDelete = [];
+    for (const u of candidates) {
+      if (!(await isReferencedInItems(env, u))) {
+        urlsToDelete.push(u);
+      }
     }
 
-    return Response.json({ success: true, cleaned: urlsToDelete.length });
+    let cleanupWarning = null;
+    if (urlsToDelete.length > 0) {
+      try {
+        await deleteUrlsFromCloudinary(urlsToDelete, env);
+      } catch (err) {
+        cleanupWarning = err.message || 'Cloudinary cleanup failed';
+      }
+    }
+
+    return Response.json({
+      success: true,
+      cleaned: cleanupWarning ? 0 : urlsToDelete.length,
+      ...(cleanupWarning ? { cleanup_warning: cleanupWarning } : {})
+    });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }

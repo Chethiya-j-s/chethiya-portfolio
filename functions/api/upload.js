@@ -118,6 +118,10 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    if (typeof file.size === 'number' && file.size <= 0) {
+      return Response.json({ error: 'Uploaded file is empty.' }, { status: 400 });
+    }
+
     const isVideo = mime.startsWith('video/') || /\.(mp4|webm)$/i.test(fileName);
     const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES;
     if (file.size > maxBytes) {

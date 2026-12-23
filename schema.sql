@@ -35,3 +35,6 @@ CREATE TABLE IF NOT EXISTS items (
   date TEXT,
   created_at INTEGER NOT NULL
 );
+
+ALTER TABLE items ADD COLUMN link_label TEXT;
+ALTER TABLE items ADD COLUMN links_json TEXT;

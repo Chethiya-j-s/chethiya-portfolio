@@ -17,6 +17,38 @@ function parseImageUrls(raw) {
   return str ? [str] : [];
 }
 
+function normalizeLinksJson(rawLinksJson, fallbackLink, fallbackLabel) {
+  let list = [];
+  if (Array.isArray(rawLinksJson)) {
+    list = rawLinksJson;
+  } else if (typeof rawLinksJson === 'string' && rawLinksJson.trim()) {
+    try {
+      const parsed = JSON.parse(rawLinksJson);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {}
+  }
+
+  const normalized = list
+    .map(l => ({
+      label: String(l?.label || '').trim(),
+      url: String(l?.url || '').trim()
+    }))
+    .filter(l => /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(l.url));
+
+  const cleanLink = String(fallbackLink || normalized[0]?.url || '').trim();
+  const cleanLabel = String(fallbackLabel || normalized[0]?.label || '').trim();
+
+  if (normalized.length === 0 && cleanLink) {
+    normalized.push({ label: cleanLabel, url: cleanLink });
+  }
+
+  return {
+    link: cleanLink,
+    linkLabel: cleanLabel,
+    linksJson: JSON.stringify(normalized)
+  };
+}
+
 async function getReferencedImageUrls(env, excludeId = null) {
   const referenced = new Set();
   const query = excludeId
@@ -65,16 +97,28 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const body = await request.json();
-    const { id, category, title, summary, content, image_url, link, date } = body;
+    const { id, category, title, summary, content, image_url, link, link_label, links_json, date } = body;
+    const { link: cleanLink, linkLabel: cleanLabel, linksJson } = normalizeLinksJson(links_json, link, link_label);
+
+    let savedId = id || null;
 
     if (id) {
       const existing = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
 
-      await env.DB.prepare(`
-        UPDATE items
-        SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, date = ?
-        WHERE id = ?
-      `).bind(category, title, summary, content, image_url || '', link || '', date || '', id).run();
+      try {
+        await env.DB.prepare(`
+          UPDATE items
+          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, links_json = ?, date = ?
+          WHERE id = ?
+        `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', id).run();
+      } catch (err) {
+        if (!/no such column/i.test(err.message || '')) throw err;
+        await env.DB.prepare(`
+          UPDATE items
+          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, date = ?
+          WHERE id = ?
+        `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', id).run();
+      }
 
       // Cleanup removed media only after DB update succeeds and verify no other item references it
       if (existing && existing.image_url) {
@@ -90,14 +134,26 @@ export async function onRequestPost({ request, env }) {
         }
       }
     } else {
-      const newId = crypto.randomUUID().slice(0, 8);
-      await env.DB.prepare(`
-        INSERT INTO items (id, category, title, summary, content, image_url, link, date, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(newId, category, title, summary, content, image_url || '', link || '', date || '', Date.now()).run();
+      savedId = crypto.randomUUID().slice(0, 8);
+      try {
+        await env.DB.prepare(`
+          INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, links_json, date, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', Date.now()).run();
+      } catch (err) {
+        if (!/no such column/i.test(err.message || '')) throw err;
+        await env.DB.prepare(`
+          INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, date, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', Date.now()).run();
+      }
     }
 
-    return Response.json({ success: true });
+    const savedItem = savedId
+      ? await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(savedId).first()
+      : null;
+
+    return Response.json({ success: true, id: savedId, item: savedItem });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }
