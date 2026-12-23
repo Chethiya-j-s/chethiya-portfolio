@@ -10,6 +10,21 @@
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
   <link rel="stylesheet" href="css/style.css?v=8">
+  <style>
+    .subpage-avatar-stage .avatar-slot-card,
+    .subpage-avatar-stage .avatar-slot-media-wrap {
+      width: 100%;
+      height: auto !important;
+      max-height: none !important;
+    }
+    .subpage-avatar-stage img,
+    .subpage-avatar-stage video {
+      width: 100% !important;
+      height: auto !important;
+      max-height: 82vh !important;
+      object-fit: contain !important;
+    }
+  </style>
 </head>
 <body class="theme-amber min-h-screen antialiased hud-frame selection:bg-amber-400/40 selection:text-white">
   <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
@@ -43,8 +58,8 @@
         </header>
         <div id="creative-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full"></div>
       </div>
-      <aside class="lg:col-span-5 lg:sticky lg:top-[calc(50vh-250px)] lg:self-start lg:transform-none flex justify-center">
-        <div class="subpage-avatar-stage w-full max-w-[390px] lg:max-w-[480px] xl:max-w-[540px] origin-center">
+      <aside class="lg:col-span-5 lg:sticky lg:top-[calc(50vh-320px)] lg:self-start lg:transform-none flex justify-center">
+        <div class="subpage-avatar-stage w-full max-w-[420px] lg:max-w-[560px] xl:max-w-[660px] origin-center">
           <div data-avatar-slot="v2_creative"></div>
         </div>
       </aside>
