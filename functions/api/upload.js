@@ -5,11 +5,29 @@ const ALLOWED_EXACT_MIMES = new Set(['video/mp4', 'video/webm', 'application/pdf
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
 const MAX_OTHER_BYTES = 10 * 1024 * 1024; // 10 MB
 
+const PROTECTED_URLS = new Set([
+  'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png'
+]);
+
 function isAllowedMime(mime) {
   if (!mime) return true; // Fallback when browser omits MIME; extension check still applies
   return mime.startsWith('image/') && mime !== 'image/svg+xml'
     ? true
     : ALLOWED_EXACT_MIMES.has(mime);
+}
+
+function sanitizeFolderPath(rawFolder) {
+  const cleaned = String(rawFolder || 'general')
+    .toLowerCase()
+    .replace(/\\/g, '/')
+    .replace(/\.\./g, '')
+    .replace(/[^a-z0-9/_-]/g, '')
+    .split('/')
+    .map(seg => seg.replace(/^-+|-+$/g, ''))
+    .filter(Boolean)
+    .join('/');
+
+  return cleaned || 'general';
 }
 
 export function extractCloudinaryInfo(url) {
@@ -46,14 +64,14 @@ export async function deleteUrlsFromCloudinary(urls, env) {
     return;
   }
 
-  const uniqueUrls = [...new Set((urls || []).filter(Boolean))];
+  const uniqueUrls = [...new Set((urls || []).filter(u => u && !PROTECTED_URLS.has(u)))];
   for (const url of uniqueUrls) {
     const info = extractCloudinaryInfo(url);
     if (!info) continue;
 
     try {
       const timestamp = Math.floor(Date.now() / 1000).toString();
-      const strToSign = `public_id=${info.publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`;
+      const strToSign = `invalidate=true&public_id=${info.publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`;
       const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
       const signature = Array.from(new Uint8Array(hashBuffer))
         .map(b => b.toString(16).padStart(2, '0'))
@@ -61,14 +79,18 @@ export async function deleteUrlsFromCloudinary(urls, env) {
 
       const formData = new FormData();
       formData.append('public_id', info.publicId);
+      formData.append('invalidate', 'true');
       formData.append('api_key', env.CLOUDINARY_API_KEY);
       formData.append('timestamp', timestamp);
       formData.append('signature', signature);
 
-      await fetch(
+      const res = await fetch(
         `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${info.resourceType}/destroy`,
         { method: 'POST', body: formData }
       );
+      if (!res.ok) {
+        console.error('Cloudinary destroy HTTP error:', res.status, url);
+      }
     } catch (err) {
       console.error('Cloudinary cleanup failed for:', url, err);
     }
@@ -105,10 +127,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const subFolder = (formData.get('folder') || 'general')
-      .toString()
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, '') || 'general';
+    const subFolder = sanitizeFolderPath(formData.get('folder'));
 
     const cloudName = env.CLOUDINARY_CLOUD_NAME;
     const apiKey = env.CLOUDINARY_API_KEY;

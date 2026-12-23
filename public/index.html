@@ -22,7 +22,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body class="home-page min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
@@ -76,15 +76,15 @@
       </div>
     </div>
 
-    <!-- On-page Hero Avatar Admin Bar (sits above bottom fade gradient so it stays clickable) -->
+    <!-- On-page v2 Hero Avatar Admin Bar (sits above bottom fade gradient so it stays clickable) -->
     <div id="hero-avatar-admin-bar" class="admin-flex hidden absolute bottom-32 left-1/2 -translate-x-1/2 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-white/20 shadow-xl">
       <label for="hero-avatar-quick-input" class="cursor-pointer px-3 py-1 rounded-full text-[11px] font-semibold bg-rose-600/90 hover:bg-rose-500 text-white transition whitespace-nowrap">
         Change Hero Photo / Video
       </label>
-      <button type="button" id="hero-avatar-reset-btn" onclick="resetAvatarForSlot('hero')" class="hidden px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 hover:bg-red-500/25 text-slate-200 hover:text-red-300 transition">
+      <button type="button" id="hero-avatar-reset-btn" onclick="deleteAvatarSlot('v2_hero')" class="hidden px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 hover:bg-red-500/25 text-slate-200 hover:text-red-300 transition">
         Reset
       </button>
-      <input id="hero-avatar-quick-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('hero', this)" class="hidden" />
+      <input id="hero-avatar-quick-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('v2_hero', this)" class="hidden" />
     </div>
 
     <!-- LEFT HUD PANEL -->
@@ -130,7 +130,7 @@
           Electronic &amp; Telecommunication Engineering undergraduate at University of Moratuwa. Developing embedded hardware, smart energy monitoring systems, and IoT builds by day; competitive volleyball and music by evening.
         </p>
         <div class="flex items-center gap-2.5 mt-4">
-          <a id="hero-cv-btn" href="#" target="_blank" class="hidden px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold transition">↓ CV</a>
+          <a id="hero-cv-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold transition">↓ CV</a>
           <a id="hero-email" href="mailto:hello@chethiya.dev" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition">Contact</a>
         </div>
       </div>
@@ -181,7 +181,7 @@
         <div class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:self-stretch">
           <div class="lg:sticky lg:top-24">
             <div class="seq-avatar-inner">
-              <div data-avatar-slot="academics"></div>
+              <div data-avatar-slot="v2_academics"></div>
             </div>
           </div>
         </div>
@@ -206,7 +206,7 @@
         <div class="lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:self-stretch">
           <div class="lg:sticky lg:top-24">
             <div class="seq-avatar-inner">
-              <div data-avatar-slot="sports"></div>
+              <div data-avatar-slot="v2_sports"></div>
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@
         <div class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:self-stretch">
           <div class="lg:sticky lg:top-24">
             <div class="seq-avatar-inner">
-              <div data-avatar-slot="creative"></div>
+              <div data-avatar-slot="v2_creative"></div>
             </div>
           </div>
         </div>
@@ -269,7 +269,7 @@
         <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Photo Gallery</p>
         <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </div>
-      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10"><a id="modal-external-link" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>
+      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10"><a id="modal-external-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>
     </div>
   </div>
 
@@ -298,8 +298,8 @@
       <form onsubmit="saveProfileChanges(event)" class="space-y-4 text-sm">
         <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Avatars &amp; Visuals</label>
-            <span class="text-[10px] text-slate-400">PNG / GIF / MP4 / WebM • Auto-syncs to subpages</span>
+            <label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">v2 Avatars &amp; Visuals</label>
+            <span class="text-[10px] text-slate-400">PNG / GIF / MP4 / WebM • Isolated from v1 DP</span>
           </div>
           <div id="avatars-editor-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
@@ -374,7 +374,7 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=5"></script>
+  <script src="js/main.js?v=6"></script>
 
   <script>
     loadProfileData();
@@ -585,7 +585,6 @@
       });
     }
 
-    // Ensures Explore jump clicks settle target title, avatar & cards cleanly
     window.settleSeqSection = function (section) {
       if (!section) return;
       const grid = section.querySelector('[id^="preview-"]');
@@ -596,7 +595,7 @@
     };
 
     document.querySelectorAll('.seq-section').forEach((section) => {
-      const dir = section.dataset.dir === 'right' ? 1 : -1; // -1 = left content, +1 = right content
+      const dir = section.dataset.dir === 'right' ? 1 : -1;
       const titleBlock = section.querySelector('.seq-title-block');
       const actionBlock = section.querySelector('.seq-action-block');
       const line = section.querySelector('.seq-line');
@@ -612,44 +611,12 @@
         }
       });
 
-      if (titleBlock) {
-        headerTl.fromTo(
-          titleBlock,
-          { x: 95 * dir, opacity: 0 },
-          { x: 0, opacity: 1, duration: 1, ease: 'none' },
-          0
-        );
-      }
-
-      if (actionBlock) {
-        headerTl.fromTo(
-          actionBlock,
-          { x: -45 * dir, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.85, ease: 'none' },
-          0.12
-        );
-      }
-
-      if (line) {
-        headerTl.fromTo(
-          line,
-          { scaleX: 0 },
-          { scaleX: 1, duration: 0.9, ease: 'none' },
-          0.08
-        );
-      }
-
-      if (avatarInner) {
-        headerTl.fromTo(
-          avatarInner,
-          { x: -55 * dir, opacity: 0, scale: 0.96 },
-          { x: 0, opacity: 1, scale: 1, duration: 1, ease: 'none' },
-          0.04
-        );
-      }
+      if (titleBlock) headerTl.fromTo(titleBlock, { x: 95 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: 'none' }, 0);
+      if (actionBlock) headerTl.fromTo(actionBlock, { x: -45 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 0.85, ease: 'none' }, 0.12);
+      if (line) headerTl.fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'none' }, 0.08);
+      if (avatarInner) headerTl.fromTo(avatarInner, { x: -55 * dir, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 1, ease: 'none' }, 0.04);
 
       if (!grid) return;
-
       const obs = new MutationObserver(() => {
         animateSectionCards(grid, section);
         ScrollTrigger.refresh();

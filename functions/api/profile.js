@@ -1,7 +1,6 @@
 import { verifyAdmin } from './login.js';
 import { deleteUrlsFromCloudinary } from './upload.js';
 
-// Keep the default Hero cutout safe from accidental auto-deletion
 const PROTECTED_URLS = new Set([
   'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png'
 ]);
@@ -23,8 +22,13 @@ function extractProfileMediaUrls(row) {
   if (row.perspectives && typeof row.perspectives === 'string') {
     try {
       const parsed = JSON.parse(row.perspectives);
-      if (parsed && typeof parsed === 'object' && parsed.avatars && typeof parsed.avatars === 'object') {
-        Object.values(parsed.avatars).forEach(pushUrl);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.avatars && typeof parsed.avatars === 'object') {
+          Object.values(parsed.avatars).forEach(pushUrl);
+        }
+        if (parsed.v2_avatars && typeof parsed.v2_avatars === 'object') {
+          Object.values(parsed.v2_avatars).forEach(pushUrl);
+        }
       }
     } catch {
       // Ignore malformed JSON from legacy rows
@@ -51,7 +55,6 @@ export async function onRequestPost({ request, env }) {
   try {
     const p = await request.json();
 
-    // Snapshot previous media URLs before updating D1
     const existing = await env.DB.prepare(
       'SELECT avatar_url, cv_url, perspectives FROM profile WHERE id = 1'
     ).first();
@@ -89,7 +92,7 @@ export async function onRequestPost({ request, env }) {
       p.email || '', p.github || '', p.linkedin || '', p.perspectives || ''
     ).run();
 
-    // Only delete old Cloudinary files AFTER the D1 write succeeded
+    // Cleanup removed Cloudinary assets only after D1 write succeeds
     const oldUrls = extractProfileMediaUrls(existing);
     const newUrls = extractProfileMediaUrls(p);
     const urlsToDelete = [...oldUrls].filter(u => !newUrls.has(u) && !PROTECTED_URLS.has(u));

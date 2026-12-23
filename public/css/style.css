@@ -429,13 +429,24 @@ body {
   transform: translateY(0);
 }
 
-/* Admin Edit Mode Highlight */
-body.admin-active .admin-only {
+/* Admin Edit Mode Highlight (respect .hidden toggles) */
+body.admin-active .admin-only:not(.hidden) {
   display: inline-flex !important;
 }
-body.admin-active .admin-flex {
+body.admin-active .admin-flex:not(.hidden) {
   display: flex !important;
 }
-body.admin-active .admin-block {
+body.admin-active .admin-block:not(.hidden) {
   display: block !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-idle-left,
+  .hud-idle-right,
+  .hud-idle-glow,
+  .avatar-slot-media-wrap .avatar-media-img,
+  .avatar-placeholder-ring,
+  .blob {
+    animation: none !important;
+  }
 }
