@@ -45,24 +45,25 @@
     <button type="button" onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300">Exit</button>
   </div>
   <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-28 sm:pt-36 pb-24 lg:overflow-visible">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start lg:overflow-visible">
-      <div class="lg:col-span-7 min-w-0">
-        <header class="mb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-white/10 pb-8">
-          <div class="lg:col-span-12">
-            <span class="px-3 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-300 border border-amber-400/20">Music &amp; Stage</span>
-            <h1 class="subpage-hero-title font-hero-display text-4xl sm:text-6xl text-white mt-4 mb-2 tracking-wide">CREATIVE, STAGE &amp; SERVICE</h1>
-            <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Acoustic music, live sound mixing, stage drama, video editing, and volunteering.</p>
-            <div class="subpage-hero-line h-px bg-amber-400/40 mt-6"></div>
-            <button type="button" onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition mt-5">+ Add Creative Entry</button>
-          </div>
-        </header>
-        <div id="creative-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full"></div>
-      </div>
-      <aside class="lg:col-span-5 lg:sticky lg:top-[calc(50vh-320px)] lg:self-start lg:transform-none flex justify-center">
-        <div class="subpage-avatar-stage w-full max-w-[420px] lg:max-w-[560px] xl:max-w-[660px] origin-center">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-8 items-start lg:overflow-visible">
+      <!-- 1. Title / Header -->
+      <header class="order-1 lg:col-span-7 min-w-0 mb-4 lg:mb-0 border-b border-white/10 pb-8">
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-300 border border-amber-400/20">Music &amp; Stage</span>
+        <h1 class="subpage-hero-title font-hero-display text-4xl sm:text-6xl text-white mt-4 mb-2 tracking-wide">CREATIVE, STAGE &amp; SERVICE</h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Acoustic music, live sound mixing, stage drama, video editing, and volunteering.</p>
+        <div class="subpage-hero-line h-px bg-amber-400/40 mt-6"></div>
+        <button type="button" onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition mt-5">+ Add Creative Entry</button>
+      </header>
+
+      <!-- 2. Avatar (Mobile: Title ekata pahalin | Desktop: Right sticky) -->
+      <aside class="order-2 lg:order-none lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[calc(50vh-320px)] lg:self-start lg:transform-none flex justify-center w-full">
+        <div class="subpage-avatar-stage w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[560px] xl:max-w-[660px] origin-center">
           <div data-avatar-slot="v2_creative"></div>
         </div>
       </aside>
+
+      <!-- 3. Cards Grid -->
+      <div id="creative-grid" class="order-3 lg:col-start-1 lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0"></div>
     </div>
   </main>
   <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
