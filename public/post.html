@@ -7,20 +7,13 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } }
-    }
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body class="min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
-  <!-- Added relative z-20 so content stays above the side portrait -->
   <main class="relative z-20 max-w-4xl mx-auto px-5 pt-16 pb-24">
-    <a href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 mb-8 hover:text-rose-400 transition">
-      ← Back to Home
-    </a>
-
+    <a href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 mb-8 hover:text-rose-400 transition">← Back to Home</a>
     <article id="post-container" class="editorial-panel rounded-3xl p-7 sm:p-10">
       <div class="animate-pulse space-y-4">
         <div class="h-4 w-24 bg-white/10 rounded"></div>
@@ -29,23 +22,17 @@
       </div>
     </article>
   </main>
-
-  <!-- Subtle Fixed Side Half-Portrait (Bottom-Right Corner) -->
-  <img
-    id="explore-side-portrait"
-    src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
-    alt=""
-    aria-hidden="true"
-  />
-
   <script>
+    function escapeHtml(str = '') {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function isSafeUrl(url = '') {
+      return /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(String(url || '').trim());
+    }
     async function loadSinglePost() {
       const id = new URLSearchParams(window.location.search).get('id');
       const container = document.getElementById('post-container');
-      if (!id) {
-        container.innerHTML = '<p class="text-slate-400">Post not found.</p>';
-        return;
-      }
+      if (!id) { container.innerHTML = '<p class="text-slate-400">Post not found.</p>'; return; }
       try {
         const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`);
         const data = await res.json();
@@ -56,25 +43,17 @@
         if (item.image_url) {
           const trimmed = String(item.image_url).trim();
           if (trimmed.startsWith('[')) {
-            try {
-              const parsed = JSON.parse(trimmed);
-              if (Array.isArray(parsed)) images = parsed.filter(Boolean);
-            } catch (e) { images = [trimmed]; }
-          } else if (trimmed) {
-            images = [trimmed];
-          }
+            try { const parsed = JSON.parse(trimmed); if (Array.isArray(parsed)) images = parsed.filter(Boolean); }
+            catch { images = [trimmed]; }
+          } else if (trimmed) images = [trimmed];
         }
 
-        const coverImg = images[0] || '';
+        const coverImg = images[0] && isSafeUrl(images[0]) ? images[0] : '';
         const galleryHtml = images.length > 1 ? `
           <div class="mt-8 pt-6 border-t border-white/10">
             <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3.5">Photo Gallery</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              ${images.slice(1).map(url => `
-                <a href="${url}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50">
-                  <img src="${url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                </a>
-              `).join('')}
+              ${images.slice(1).filter(isSafeUrl).map(url => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50"><img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></a>`).join('')}
             </div>
           </div>
         ` : '';
@@ -82,16 +61,16 @@
         document.title = `${item.title} — Chethiya Senarathna`;
         container.innerHTML = `
           <div class="flex items-center justify-between mb-6">
-            <span class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/20">${item.category}</span>
-            <span class="text-xs text-slate-400">${item.date || ''}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/20">${escapeHtml(item.category)}</span>
+            <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
           </div>
-          ${coverImg ? `<div class="mb-8 rounded-2xl overflow-hidden border border-white/10"><img src="${coverImg}" alt="${item.title}" class="w-full max-h-96 object-cover"></div>` : ''}
-          <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${item.title}</h1>
-          <div class="text-slate-200 text-base leading-relaxed space-y-4 whitespace-pre-line">${item.content || item.summary}</div>
+          ${coverImg ? `<div class="mb-8 rounded-2xl overflow-hidden border border-white/10"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" class="w-full max-h-96 object-cover"></div>` : ''}
+          <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${escapeHtml(item.title)}</h1>
+          <div class="text-slate-200 text-base leading-relaxed space-y-4 whitespace-pre-line">${escapeHtml(item.content || item.summary)}</div>
           ${galleryHtml}
-          ${item.link ? `<div class="mt-8 pt-6 border-t border-white/10"><a href="${item.link}" target="_blank" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>` : ''}
+          ${item.link && isSafeUrl(item.link) ? `<div class="mt-8 pt-6 border-t border-white/10"><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>` : ''}
         `;
-      } catch (e) {
+      } catch {
         container.innerHTML = '<p class="text-slate-400">Could not load this entry.</p>';
       }
     }
