@@ -259,6 +259,46 @@ function getBentoData() {
   return { boxes, stats, links, avatars, heroHud };
 }
 
+function renderHeroStatsFromBento() {
+  const grid = document.getElementById('hero-stats-grid');
+  if (!grid) return;
+
+  const { stats } = getBentoData();
+  if (!Array.isArray(stats) || stats.length === 0) return;
+
+  const colsClass =
+    stats.length === 1 ? 'grid-cols-1' :
+    stats.length === 2 ? 'grid-cols-2' :
+    stats.length === 3 ? 'grid-cols-[1fr_0.85fr_1.3fr]' :
+    'grid-cols-2';
+
+  grid.className = `grid ${colsClass} gap-3 text-left`;
+
+  grid.innerHTML = stats.map((s) => {
+    const rawVal = String(s.val ?? '').trim();
+    const rawLbl = String(s.lbl ?? '').trim();
+    const isPureNum = /^\d+(\.\d+)?$/.test(rawVal);
+    const decimals = rawVal.includes('.') ? rawVal.split('.')[1].length : 0;
+
+    if (rawLbl.toLowerCase().includes('entc') && isPureNum) {
+      return `
+        <div>
+          <div class="font-display text-xl sm:text-2xl font-bold text-white whitespace-nowrap">UoM '<span class="stat-counter" data-target="${escapeHtml(rawVal)}" data-decimals="0">0</span></div>
+          <div class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(rawLbl)}</div>
+        </div>
+      `;
+    }
+
+    const initialText = isPureNum ? (decimals ? (0).toFixed(decimals) : '0') : rawVal;
+    return `
+      <div>
+        <div class="font-display text-xl sm:text-2xl font-bold text-white ${isPureNum ? 'stat-counter' : ''}" ${isPureNum ? `data-target="${escapeHtml(rawVal)}" data-decimals="${decimals}"` : ''}>${escapeHtml(initialText)}</div>
+        <div class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(rawLbl)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
 function applyHeroHudToDom() {
   const { heroHud } = getBentoData();
 
@@ -274,6 +314,8 @@ function applyHeroHudToDom() {
       .map(item => `<span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">• ${escapeHtml(item)}</span>`)
       .join('');
   }
+
+  renderHeroStatsFromBento();
 }
 
 function collectHeroHudFromEditor() {
