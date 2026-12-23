@@ -270,9 +270,9 @@ function renderHeroStatsFromBento() {
     stats.length === 1 ? 'grid-cols-1' :
     stats.length === 2 ? 'grid-cols-2' :
     stats.length === 3 ? 'grid-cols-[1fr_0.85fr_1.3fr]' :
-    'grid-cols-2 sm:grid-cols-4';
+    'grid-cols-2';
 
-  grid.className = `grid ${colsClass} gap-2.5 text-left`;
+  grid.className = `grid ${colsClass} gap-x-4 gap-y-3 text-left`;
 
   grid.innerHTML = stats.map((s) => {
     const rawVal = String(s.val ?? '').trim();
@@ -282,8 +282,8 @@ function renderHeroStatsFromBento() {
 
     if (rawLbl.toLowerCase().includes('entc') && isPureNum) {
       return `
-        <div class="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 min-w-0">
-          <div class="font-display text-base sm:text-lg font-bold text-white whitespace-nowrap">UoM '<span class="stat-counter" data-target="${escapeHtml(rawVal)}" data-decimals="0">0</span></div>
+        <div class="min-w-0">
+          <div class="font-display text-lg sm:text-xl font-bold text-white whitespace-nowrap leading-tight">UoM '<span class="stat-counter" data-target="${escapeHtml(rawVal)}" data-decimals="0">0</span></div>
           <div class="text-[10px] text-slate-400 truncate">${escapeHtml(rawLbl)}</div>
         </div>
       `;
@@ -291,8 +291,8 @@ function renderHeroStatsFromBento() {
 
     const initialText = isPureNum ? (decimals ? (0).toFixed(decimals) : '0') : rawVal;
     return `
-      <div class="px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 min-w-0">
-        <div class="font-display text-base sm:text-lg font-bold text-white leading-tight ${isPureNum ? 'stat-counter' : ''}" ${isPureNum ? `data-target="${escapeHtml(rawVal)}" data-decimals="${decimals}"` : ''}>${escapeHtml(initialText)}</div>
+      <div class="min-w-0">
+        <div class="font-display text-lg sm:text-xl font-bold text-white leading-tight ${isPureNum ? 'stat-counter' : ''}" ${isPureNum ? `data-target="${escapeHtml(rawVal)}" data-decimals="${decimals}"` : ''}>${escapeHtml(initialText)}</div>
         <div class="text-[10px] text-slate-400 truncate">${escapeHtml(rawLbl)}</div>
       </div>
     `;
