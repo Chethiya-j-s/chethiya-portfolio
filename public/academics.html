@@ -9,7 +9,22 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <style>
+    .subpage-avatar-stage .avatar-slot-card,
+    .subpage-avatar-stage .avatar-slot-media-wrap {
+      width: 100%;
+      height: auto !important;
+      max-height: none !important;
+    }
+    .subpage-avatar-stage img,
+    .subpage-avatar-stage video {
+      width: 100% !important;
+      height: auto !important;
+      max-height: 82vh !important;
+      object-fit: contain !important;
+    }
+  </style>
 </head>
 <body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
   <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
@@ -43,8 +58,8 @@
         </header>
         <div id="academics-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full"></div>
       </div>
-      <aside class="lg:col-span-5 lg:sticky lg:top-[calc(50vh-250px)] lg:self-start lg:transform-none flex justify-center">
-        <div class="subpage-avatar-stage w-full max-w-[390px] lg:max-w-[480px] xl:max-w-[540px] origin-center">
+      <aside class="lg:col-span-5 lg:sticky lg:top-[calc(50vh-320px)] lg:self-start lg:transform-none flex justify-center">
+        <div class="subpage-avatar-stage w-full max-w-[420px] lg:max-w-[560px] xl:max-w-[660px] origin-center">
           <div data-avatar-slot="v2_academics"></div>
         </div>
       </aside>
@@ -98,7 +113,7 @@
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=7"></script>
+  <script src="js/main.js?v=8"></script>
   <script>
     loadProfileData().then(() => initSubpageHeroAnimation());
     loadPortfolioItems('academics-grid', 'Projects,Certificates', 50, { accent: 'rose' });
