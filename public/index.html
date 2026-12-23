@@ -51,8 +51,9 @@
   </div>
 
   <!-- ================= STAGE 1: FULL-SCREEN HERO ================= -->
-  <section id="hero-stage" class="relative w-full h-screen overflow-hidden flex items-center justify-center z-10">
-    <div id="hero-top-tag" class="absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 text-center w-full px-4">
+  <section id="hero-stage" class="relative w-full min-h-screen md:h-screen overflow-hidden flex flex-col md:flex-row items-center justify-start md:justify-center pt-24 pb-28 md:pt-0 md:pb-0 z-10">
+    <!-- Top Tag -->
+    <div id="hero-top-tag" class="relative md:absolute md:top-20 lg:top-24 md:left-1/2 md:-translate-x-1/2 z-20 text-center w-full px-4 mb-2 md:mb-0">
       <p class="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-slate-200/90 font-medium">
         Electronic &amp; Telecommunication Engineering Undergraduate
       </p>
@@ -61,11 +62,13 @@
       </span>
     </div>
 
-    <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute z-0 text-center whitespace-nowrap">
+    <!-- Giant Text (Behind portrait) -->
+    <h1 id="hero-giant-word" class="font-hero-display portfolio-giant-text absolute top-28 sm:top-24 md:top-1/2 md:-translate-y-1/2 left-1/2 -translate-x-1/2 z-0 text-center whitespace-nowrap">
       PORTFOLIO
     </h1>
 
-    <div id="hero-portrait-wrap" class="relative z-10 h-[68vh] sm:h-[75vh] flex items-end justify-center pointer-events-none select-none mt-24 sm:mt-28">
+    <!-- Portrait -->
+    <div id="hero-portrait-wrap" class="relative z-10 h-[44vh] sm:h-[52vh] md:h-[68vh] lg:h-[75vh] flex items-end justify-center pointer-events-none select-none mt-4 md:mt-24 lg:mt-28">
       <div id="hero-avatar-media" class="h-full w-auto flex items-end justify-center">
         <img
           id="hero-portrait"
@@ -76,7 +79,7 @@
       </div>
     </div>
 
-    <!-- On-page v2 Hero Avatar Admin Bar (sits above bottom fade gradient so it stays clickable) -->
+    <!-- On-page v2 Hero Avatar Admin Bar -->
     <div id="hero-avatar-admin-bar" class="admin-flex hidden absolute bottom-32 left-1/2 -translate-x-1/2 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-white/20 shadow-xl">
       <label for="hero-avatar-quick-input" class="cursor-pointer px-3 py-1 rounded-full text-[11px] font-semibold bg-rose-600/90 hover:bg-rose-500 text-white transition whitespace-nowrap">
         Change Hero Photo / Video
@@ -87,8 +90,28 @@
       <input id="hero-avatar-quick-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('v2_hero', this)" class="hidden" />
     </div>
 
-    <!-- LEFT HUD PANEL -->
-    <div id="hero-left-hud" class="absolute left-6 sm:left-10 lg:left-20 xl:left-28 bottom-16 sm:bottom-20 z-20 space-y-3.5 w-[270px] sm:w-[310px] lg:w-[345px]">
+    <!-- RIGHT HUD PANEL (Mobile: Portrait ekata kelinma pahalin | Desktop: Right side) -->
+    <div id="hero-right-hud" class="relative md:absolute md:right-6 lg:right-20 xl:right-28 md:top-1/2 md:-translate-y-1/2 z-20 w-[90%] max-w-[360px] md:w-[320px] lg:w-[360px] mt-4 md:mt-0">
+      <div class="mb-3 text-center md:text-left">
+        <p class="italic text-rose-300 text-lg font-light">Hi, I'm</p>
+        <h2 id="hero-name" class="font-hero-display text-4xl lg:text-5xl text-white leading-[0.95]">
+          CHETHIYA<br class="hidden md:block"/> <span class="md:hidden"> </span>SENARATHNA
+        </h2>
+      </div>
+      <div class="editorial-panel hud-idle-right hud-idle-glow rounded-2xl p-5 border-l-2 border-l-rose-500">
+        <p class="text-xs font-semibold text-white mb-1.5">Professional Summary</p>
+        <p id="hero-bio" class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+          Electronic &amp; Telecommunication Engineering undergraduate at University of Moratuwa. Developing embedded hardware, smart energy monitoring systems, and IoT builds by day; competitive volleyball and music by evening.
+        </p>
+        <div class="flex items-center gap-2.5 mt-4">
+          <a id="hero-cv-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold transition">↓ CV</a>
+          <a id="hero-email" href="mailto:hello@chethiya.dev" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition">Contact</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEFT HUD PANEL (Mobile: "Hi, I'm Chethiya" ekata pahalin | Desktop: Left bottom) -->
+    <div id="hero-left-hud" class="relative md:absolute md:left-6 lg:left-20 xl:left-28 md:bottom-16 lg:bottom-20 z-20 space-y-3.5 w-[90%] max-w-[360px] md:w-[310px] lg:w-[345px] mt-4 md:mt-0">
       <div class="editorial-panel hud-idle-left hud-idle-glow rounded-2xl p-5">
         <div class="grid grid-cols-[1fr_0.85fr_1.3fr] gap-3 text-left">
           <div>
@@ -116,26 +139,6 @@
       </div>
     </div>
 
-    <!-- RIGHT HUD PANEL -->
-    <div id="hero-right-hud" class="absolute right-6 sm:right-10 lg:right-20 xl:right-28 top-1/2 -translate-y-1/2 z-20 w-[280px] sm:w-[320px] lg:w-[360px] hidden md:block">
-      <div class="mb-3">
-        <p class="italic text-rose-300 text-lg font-light">Hi, I'm</p>
-        <h2 id="hero-name" class="font-hero-display text-4xl lg:text-5xl text-white leading-[0.95]">
-          CHETHIYA<br/>SENARATHNA
-        </h2>
-      </div>
-      <div class="editorial-panel hud-idle-right hud-idle-glow rounded-2xl p-5 border-l-2 border-l-rose-500">
-        <p class="text-xs font-semibold text-white mb-1.5">Professional Summary</p>
-        <p id="hero-bio" class="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
-          Electronic &amp; Telecommunication Engineering undergraduate at University of Moratuwa. Developing embedded hardware, smart energy monitoring systems, and IoT builds by day; competitive volleyball and music by evening.
-        </p>
-        <div class="flex items-center gap-2.5 mt-4">
-          <a id="hero-cv-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold transition">↓ CV</a>
-          <a id="hero-email" href="mailto:hello@chethiya.dev" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition">Contact</a>
-        </div>
-      </div>
-    </div>
-
     <div id="scroll-hint" class="hidden sm:flex absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400 pointer-events-none">
       <span>Scroll</span>
       <span class="w-px h-6 bg-gradient-to-b from-rose-500 to-transparent"></span>
@@ -146,13 +149,7 @@
   <div id="content-stage" class="iris-section min-h-screen relative w-full">
     <main class="relative z-20 w-full px-6 sm:px-10 lg:px-14 xl:px-20 py-16 lg:py-24 pb-[28vh] space-y-24 lg:space-y-32">
 
-      <section class="md:hidden editorial-panel rounded-2xl p-6 border-l-2 border-l-rose-500 scroll-fade">
-        <p class="italic text-rose-300 text-sm">Hi, I'm</p>
-        <h2 class="font-hero-display text-3xl text-white mb-2">CHETHIYA SENARATHNA</h2>
-        <p class="text-xs text-slate-300 leading-relaxed">
-          Electronic &amp; Telecommunication Engineering undergraduate at University of Moratuwa. Building embedded hardware &amp; IoT systems, competing in volleyball, and performing live music.
-        </p>
-      </section>
+
 
       <!-- COMPACT EXPLORE JUMP STRIP -->
       <section id="explore" class="scroll-fade">

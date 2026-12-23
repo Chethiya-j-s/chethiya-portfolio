@@ -496,3 +496,17 @@ body.admin-active .admin-block:not(.hidden) {
     animation: none !important;
   }
 }
+
+@media (max-width: 767px) {
+  .iris-section {
+    margin-top: 0 !important;
+    padding-top: 40px !important;
+  }
+  #hero-stage::after {
+    height: 100px;
+  }
+  .hud-idle-left,
+  .hud-idle-right {
+    animation: none !important;
+  }
+}
