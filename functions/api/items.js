@@ -9,6 +9,7 @@ const ALLOWED_COVER_POSITIONS = new Set([
   'center center',
   'center top',
   'center 25%',
+  'center 75%',
   'center bottom',
   'left center',
   'right center'

@@ -38,3 +38,4 @@ CREATE TABLE IF NOT EXISTS items (
 
 ALTER TABLE items ADD COLUMN link_label TEXT;
 ALTER TABLE items ADD COLUMN links_json TEXT;
+ALTER TABLE items ADD COLUMN cover_position TEXT DEFAULT 'center center';
