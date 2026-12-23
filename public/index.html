@@ -256,7 +256,7 @@
         <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Photo Gallery</p>
         <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </div>
-      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10"><a id="modal-external-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 text-white font-semibold text-xs hover:bg-rose-500 transition">View Project / Certificate ↗</a></div>
+      <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10 flex flex-wrap gap-2.5"></div>
     </div>
   </div>
 
@@ -370,7 +370,15 @@
           <input type="hidden" id="item-image-url" />
           <div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
         </div>
-        <div><label class="text-xs text-slate-400 block mb-1">External Link (Optional)</label><input type="url" id="item-link" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-medium text-slate-300">Links &amp; Buttons (optional)</label>
+            <button type="button" onclick="addItemLinkField()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition">+ Add Link</button>
+          </div>
+          <div id="item-links-editor-list" class="space-y-2"></div>
+          <input type="hidden" id="item-link" />
+          <input type="hidden" id="item-link-label" />
+        </div>
         <button type="submit" id="save-item-btn" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold hover:bg-rose-500 transition">Publish Entry</button>
       </form>
     </div>

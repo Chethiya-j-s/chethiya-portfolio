@@ -138,6 +138,68 @@ function getDefaultLinkLabel(category = '') {
   return 'View Project / Certificate';
 }
 
+// --- Multi-Link Helpers ---
+function parseItemLinks(item) {
+  const raw = item?.links_json ?? item?.links ?? '';
+  if (Array.isArray(raw)) {
+    return raw
+      .map(l => ({ label: String(l?.label || '').trim(), url: String(l?.url || '').trim() }))
+      .filter(l => l.url);
+  }
+  if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+    try {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        return arr
+          .map(l => ({ label: String(l?.label || '').trim(), url: String(l?.url || '').trim() }))
+          .filter(l => l.url);
+      }
+    } catch {}
+  }
+  if (item?.link) {
+    return [{ label: String(item.link_label || '').trim(), url: String(item.link).trim() }];
+  }
+  return [];
+}
+
+function renderItemLinksEditorList(linksList = []) {
+  const container = document.getElementById('item-links-editor-list');
+  if (!container) return;
+  const rows = linksList.length ? linksList : [{ label: '', url: '' }];
+  container.innerHTML = rows.map(l => `
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 item-link-row">
+      <input type="text" placeholder="Button text (optional)" value="${escapeHtml(l.label || '')}" class="il-label sm:col-span-4 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" />
+      <input type="url" placeholder="https://..." value="${escapeHtml(l.url || '')}" class="il-url sm:col-span-7 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" />
+      <button type="button" onclick="removeItemLinkField(this)" class="sm:col-span-1 px-2.5 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs">✕</button>
+    </div>
+  `).join('');
+}
+
+function addItemLinkField() {
+  const current = collectItemLinksFromEditor(false);
+  current.push({ label: '', url: '' });
+  renderItemLinksEditorList(current);
+}
+
+function removeItemLinkField(btn) {
+  const rows = document.querySelectorAll('.item-link-row');
+  if (rows.length <= 1) {
+    rows[0].querySelector('.il-label').value = '';
+    rows[0].querySelector('.il-url').value = '';
+    return;
+  }
+  btn.closest('.item-link-row')?.remove();
+}
+
+function collectItemLinksFromEditor(onlyValid = true) {
+  return Array.from(document.querySelectorAll('.item-link-row'))
+    .map(row => ({
+      label: (row.querySelector('.il-label')?.value || '').trim(),
+      url: (row.querySelector('.il-url')?.value || '').trim()
+    }))
+    .filter(l => (onlyValid ? isSafeUrl(l.url) : (l.label || l.url)));
+}
+
 // --- Date Picker, Formatting & Sorting Helpers ---
 function detectDateModeFromValue(val = '') {
   const raw = String(val || '').trim();
@@ -1446,6 +1508,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
   if (fileInput) fileInput.value = '';
   editorPendingFiles.forEach(p => URL.revokeObjectURL(p.previewUrl));
   editorPendingFiles = [];
+  const linkEl = document.getElementById('item-link');
   const linkLabelEl = document.getElementById('item-link-label');
 
   if (editId) {
@@ -1460,8 +1523,10 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-summary').value = item.summary;
     document.getElementById('item-content').value = item.content || '';
     document.getElementById('item-image-url').value = item.image_url || '';
-    document.getElementById('item-link').value = item.link || '';
-    if (linkLabelEl) linkLabelEl.value = item.link_label || '';
+    const parsedLinks = parseItemLinks(item);
+    if (linkEl) linkEl.value = parsedLinks[0]?.url || item.link || '';
+    if (linkLabelEl) linkLabelEl.value = parsedLinks[0]?.label || item.link_label || '';
+    renderItemLinksEditorList(parsedLinks);
     editorExistingImages = parseItemImages(item.image_url);
   } else {
     heading.textContent = 'Add New Entry';
@@ -1473,8 +1538,9 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-summary').value = '';
     document.getElementById('item-content').value = '';
     document.getElementById('item-image-url').value = '';
-    document.getElementById('item-link').value = '';
+    if (linkEl) linkEl.value = '';
     if (linkLabelEl) linkLabelEl.value = '';
+    renderItemLinksEditorList([]);
     editorExistingImages = [];
   }
 
@@ -1509,7 +1575,10 @@ async function savePortfolioItem(e) {
     }
 
     const storedImageValue = finalImages.length === 0 ? '' : finalImages.length === 1 ? finalImages[0] : JSON.stringify(finalImages);
-    const linkLabelValue = (document.getElementById('item-link-label')?.value || '').trim();
+    const itemLinks = collectItemLinksFromEditor(true);
+    const primaryLink = itemLinks[0]?.url || (document.getElementById('item-link')?.value || '').trim();
+    const primaryLabel = itemLinks[0]?.label || (document.getElementById('item-link-label')?.value || '').trim();
+
     const payload = {
       id: document.getElementById('item-id').value || null,
       category: document.getElementById('item-category').value,
@@ -1518,8 +1587,9 @@ async function savePortfolioItem(e) {
       summary: document.getElementById('item-summary').value,
       content: document.getElementById('item-content').value,
       image_url: storedImageValue,
-      link: document.getElementById('item-link').value,
-      link_label: linkLabelValue
+      link: primaryLink,
+      link_label: primaryLabel,
+      links_json: JSON.stringify(itemLinks)
     };
 
     const res = await fetch('/api/items', {
@@ -1694,11 +1764,16 @@ function openModal(id, updateUrl = true) {
   }
 
   const linkWrap = document.getElementById('modal-link-wrap');
-  const linkBtn = document.getElementById('modal-external-link');
-  if (item.link && isSafeUrl(item.link) && linkBtn) {
-    const labelText = (item.link_label || '').trim() || getDefaultLinkLabel(item.category);
-    linkBtn.href = item.link;
-    linkBtn.textContent = `${labelText} ↗`;
+  const itemLinks = parseItemLinks(item).filter(l => isSafeUrl(l.url));
+  if (linkWrap && itemLinks.length > 0) {
+    const defaultLbl = getDefaultLinkLabel(item.category);
+    linkWrap.innerHTML = itemLinks.map((l, idx) => {
+      const lbl = l.label || defaultLbl;
+      const cls = idx === 0
+        ? 'bg-rose-600 hover:bg-rose-500 text-white'
+        : 'bg-white/10 hover:bg-white/20 text-white border border-white/15';
+      return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full ${cls} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
+    }).join('');
     linkWrap.classList.remove('hidden');
   } else {
     linkWrap?.classList.add('hidden');
