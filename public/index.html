@@ -90,8 +90,8 @@
       <input id="hero-avatar-quick-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('v2_hero', this)" class="hidden" />
     </div>
 
-    <!-- Mobile & Narrow Window Stack: Pulls up over the TORSO ONLY (keeps face 100% clear) -->
-    <div class="relative z-20 w-[92%] max-w-[380px] flex flex-col gap-3.5 -mt-[22vh] sm:-mt-[24vh] lg:contents">
+    <!-- Mobile & Narrow Window Stack: Cleanly sits below the face/neck, never covers the mouth -->
+<div class="relative z-20 w-[92%] max-w-[380px] flex flex-col gap-3.5 -mt-10 sm:-mt-12 lg:mt-0 lg:contents">
       
       <!-- 1. RIGHT HUD PANEL ("Hi, I'm Chethiya..." — FIRST on mobile/narrow lap, right side on full desktop) -->
       <div id="hero-right-hud" class="relative lg:absolute lg:right-10 xl:right-28 lg:top-1/2 lg:-translate-y-1/2 z-20 w-full lg:w-[320px] xl:w-[360px]">
