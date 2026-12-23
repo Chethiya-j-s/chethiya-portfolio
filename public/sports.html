@@ -132,19 +132,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="js/main.js"></script>
   <script>
-    loadProfileData();
-    loadPortfolioItems('sports-grid', 'Sports', 50);
-
-    gsap.registerPlugin(ScrollTrigger);
-    gsap.from('.scroll-fade', { y: 18, opacity: 0, duration: 0.6, ease: 'power2.out' });
-
-    const obs = new MutationObserver(() => {
-      const grid = document.getElementById('sports-grid');
-      if (!grid || grid.dataset.animated === 'true' || grid.children.length === 0) return;
-      grid.dataset.animated = 'true';
-      gsap.from(grid.children, { y: 18, opacity: 0, duration: 0.5, stagger: 0.08, ease: 'power2.out' });
-    });
-    obs.observe(document.getElementById('sports-grid'), { childList: true });
-  </script>
+  loadProfileData();
+  loadPortfolioItems('sports-grid', 'Sports', 50);
+  bindSubpageGridReveal('sports-grid');
+</script>
 </body>
 </html>

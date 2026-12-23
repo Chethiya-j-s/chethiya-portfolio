@@ -37,6 +37,19 @@ const colorStyles = {
   rose:    { badge: 'bg-rose-500/20 text-rose-300 border-rose-400/20', grad: 'from-rose-500/10 to-red-500/5' }
 };
 
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getHeroAvatarEl() {
+  return document.getElementById('hero-avatar') || document.getElementById('hero-portrait');
+}
+
 // ================= ADMIN AUTH & IN-PLACE MODE =================
 
 function getAdminToken() {
@@ -60,7 +73,7 @@ function openAdminLogin() {
   if (!modal) return;
   modal.classList.remove('hidden');
   modal.classList.add('flex');
-  document.getElementById('admin-password-input').focus();
+  document.getElementById('admin-password-input')?.focus();
 }
 
 function closeAdminLogin() {
@@ -230,11 +243,11 @@ function renderFloatingSocialDock() {
     desktopDock.innerHTML = links.map(l => {
       const icon = getSocialPlatformIcon(l.label, l.url);
       return `
-        <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)}"
            class="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200 relative group">
           ${icon.svg}
           <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-12 px-2.5 py-1 rounded-lg bg-slate-900/95 border border-white/15 text-[11px] font-medium text-white whitespace-nowrap shadow-lg">
-            ${l.label} ↗
+            ${escapeHtml(l.label)} ↗
           </span>
         </a>
       `;
@@ -246,7 +259,7 @@ function renderFloatingSocialDock() {
     mobileDock.innerHTML = links.map(l => {
       const icon = getSocialPlatformIcon(l.label, l.url);
       return `
-        <a href="${l.url}" target="_blank" rel="noopener noreferrer" aria-label="${l.label}"
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)}"
            class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200">
           ${icon.svg}
         </a>
@@ -275,14 +288,14 @@ function renderPerspectivesBento() {
     }
 
     return `
-      <a href="${box.link || '#'}" class="liquid-glass rounded-3xl p-7 ${colSpan} flex flex-col justify-between min-h-[210px] group bg-gradient-to-br ${st.grad}">
+      <a href="${escapeHtml(box.link || '#')}" class="liquid-glass rounded-3xl p-7 ${colSpan} flex flex-col justify-between min-h-[210px] group bg-gradient-to-br ${st.grad}">
         <div class="flex justify-between items-start">
-          <span class="px-3 py-1 rounded-full text-xs font-medium ${st.badge} border">${box.badge}</span>
+          <span class="px-3 py-1 rounded-full text-xs font-medium ${st.badge} border">${escapeHtml(box.badge)}</span>
           <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
         </div>
         <div class="mt-8">
-          <h3 class="font-display text-2xl font-bold text-white mb-2">${box.title}</h3>
-          <p class="text-sm text-slate-300 leading-relaxed">${box.desc}</p>
+          <h3 class="font-display text-2xl font-bold text-white mb-2">${escapeHtml(box.title)}</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(box.desc)}</p>
         </div>
       </a>
     `;
@@ -295,20 +308,20 @@ function renderPerspectivesBento() {
 
   const statsItemsHtml = stats.map(s => `
     <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
-      <div class="font-display text-xl font-bold text-white">${s.val}</div>
-      <div class="text-[11px] text-slate-400 mt-0.5">${s.lbl}</div>
+      <div class="font-display text-xl font-bold text-white">${escapeHtml(s.val)}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(s.lbl)}</div>
     </div>
   `).join('');
 
   const linksHtml = links.map(l => `
-    <a href="${l.url}" target="_blank" class="hover:text-cyan-300 transition">${l.label} ↗</a>
+    <a href="${escapeHtml(l.url)}" target="_blank" class="hover:text-cyan-300 transition">${escapeHtml(l.label)} ↗</a>
   `).join('');
 
   const snapshotHtml = `
     <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[210px]">
       <div class="flex items-center justify-between">
         <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Quick Snapshot</span>
-        <span id="hero-location" class="text-xs text-cyan-300">${currentProfile.location || 'Colombo / Moratuwa, LK'}</span>
+        <span id="hero-location" class="text-xs text-cyan-300">${escapeHtml(currentProfile.location || 'Colombo / Moratuwa, LK')}</span>
       </div>
       <div class="grid ${gridColsClass} gap-3 my-4 text-center">
         ${statsItemsHtml}
@@ -331,8 +344,8 @@ function renderLinksEditorList(linksList) {
 
   container.innerHTML = linksList.map(l => `
     <div class="flex items-center gap-2 link-editor-row">
-      <input type="text" placeholder="Name (e.g. YouTube)" value="${l.label || ''}" class="l-label w-1/3 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
-      <input type="url" placeholder="https://..." value="${l.url || ''}" class="l-url flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      <input type="text" placeholder="Name (e.g. YouTube)" value="${escapeHtml(l.label || '')}" class="l-label w-1/3 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+      <input type="url" placeholder="https://..." value="${escapeHtml(l.url || '')}" class="l-url flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
       <button type="button" onclick="removeLinkField(this)" class="px-2.5 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 text-xs">✕</button>
     </div>
   `).join('');
@@ -368,8 +381,8 @@ function renderStatsEditorList(statsList) {
         <span class="text-[11px] font-semibold text-slate-400">Stat #${idx + 1}</span>
         <button type="button" onclick="removeStatField(this)" class="text-xs text-red-400 hover:text-red-300">✕</button>
       </div>
-      <input type="text" placeholder="Value (e.g. 4.00)" value="${s.val || ''}" class="s-val w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold" required />
-      <input type="text" placeholder="Label (e.g. Sem 1 GPA)" value="${s.lbl || ''}" class="s-lbl w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 text-xs" required />
+      <input type="text" placeholder="Value (e.g. 4.00)" value="${escapeHtml(s.val || '')}" class="s-val w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-xs font-semibold" required />
+      <input type="text" placeholder="Label (e.g. Sem 1 GPA)" value="${escapeHtml(s.lbl || '')}" class="s-lbl w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-300 text-xs" required />
     </div>
   `).join('');
 }
@@ -410,7 +423,7 @@ function renderPerspectivesEditorList(list) {
         <button type="button" onclick="removePerspectiveBoxField(this)" class="text-xs text-red-400 hover:text-red-300">🗑️ Remove</button>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <input type="text" placeholder="Badge (e.g. Leadership)" value="${box.badge || ''}" class="p-badge px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="Badge (e.g. Leadership)" value="${escapeHtml(box.badge || '')}" class="p-badge px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
         <select class="p-color px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white text-xs">
           <option value="blue" ${box.color === 'blue' ? 'selected' : ''}>Blue Theme</option>
           <option value="amber" ${box.color === 'amber' ? 'selected' : ''}>Amber / Gold Theme</option>
@@ -420,10 +433,10 @@ function renderPerspectivesEditorList(list) {
         </select>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <input type="text" placeholder="Box Title" value="${box.title || ''}" class="p-title px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
-        <input type="text" placeholder="Page Link (e.g. creative.html)" value="${box.link || ''}" class="p-link px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="Box Title" value="${escapeHtml(box.title || '')}" class="p-title px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="Page Link (e.g. creative.html)" value="${escapeHtml(box.link || '')}" class="p-link px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
       </div>
-      <textarea rows="2" placeholder="Short description..." class="p-desc w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required>${box.desc || ''}</textarea>
+      <textarea rows="2" placeholder="Short description..." class="p-desc w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required>${escapeHtml(box.desc || '')}</textarea>
     </div>
   `).join('');
 }
@@ -478,7 +491,8 @@ async function loadProfileData() {
     }
     currentProfile = p;
 
-    if (p.avatar_url && document.getElementById('hero-avatar')) document.getElementById('hero-avatar').src = p.avatar_url;
+    const avatarEl = getHeroAvatarEl();
+    if (p.avatar_url && avatarEl) avatarEl.src = p.avatar_url;
     if (p.badge && document.getElementById('hero-badge')) document.getElementById('hero-badge').textContent = p.badge;
     if (p.name && document.getElementById('hero-name')) document.getElementById('hero-name').textContent = p.name;
     if (p.bio && document.getElementById('hero-bio')) document.getElementById('hero-bio').textContent = p.bio;
@@ -500,12 +514,14 @@ async function loadProfileData() {
 
 function openProfileEditor() {
   const { boxes, stats, links } = getBentoData();
+  const locEl = document.getElementById('hero-location');
+  const mailEl = document.getElementById('hero-email');
 
-  document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge').textContent.trim();
-  document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name').textContent.trim();
-  document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio').textContent.trim();
-  document.getElementById('edit-location').value = currentProfile.location || document.getElementById('hero-location').textContent.trim();
-  document.getElementById('edit-email').value = currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', '');
+  document.getElementById('edit-badge').value = currentProfile.badge || document.getElementById('hero-badge')?.textContent.trim() || '';
+  document.getElementById('edit-name').value = currentProfile.name || document.getElementById('hero-name')?.textContent.trim() || '';
+  document.getElementById('edit-bio').value = currentProfile.bio || document.getElementById('hero-bio')?.textContent.trim() || '';
+  document.getElementById('edit-location').value = currentProfile.location || locEl?.textContent.trim() || 'Colombo / Moratuwa, LK';
+  document.getElementById('edit-email').value = currentProfile.email || (mailEl?.href || '').replace('mailto:', '') || '';
   document.getElementById('edit-cv-file').value = '';
   document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
 
@@ -542,21 +558,23 @@ async function uploadImageToR2(file, folder = 'general') {
 async function uploadProfileAvatar(event) {
   const file = event.target.files[0];
   if (!file) return;
-  const avatarImg = document.getElementById('hero-avatar');
+  const avatarImg = getHeroAvatarEl();
   try {
-    avatarImg.style.opacity = '0.5';
+    if (avatarImg) avatarImg.style.opacity = '0.5';
     const imageUrl = await uploadImageToR2(file, 'profile');
-    avatarImg.src = imageUrl;
+    if (avatarImg) avatarImg.src = imageUrl;
 
     const { boxes, stats, links } = getBentoData();
+    const locEl = document.getElementById('hero-location');
+    const mailEl = document.getElementById('hero-email');
 
     const updated = {
       avatar_url: imageUrl,
       cv_url: currentProfile.cv_url || '',
-      badge: currentProfile.badge || document.getElementById('hero-badge').textContent.trim(),
-      name: currentProfile.name || document.getElementById('hero-name').textContent.trim(),
-      bio: currentProfile.bio || document.getElementById('hero-bio').textContent.trim(),
-      location: currentProfile.location || document.getElementById('hero-location').textContent.trim(),
+      badge: currentProfile.badge || document.getElementById('hero-badge')?.textContent.trim() || '',
+      name: currentProfile.name || document.getElementById('hero-name')?.textContent.trim() || '',
+      bio: currentProfile.bio || document.getElementById('hero-bio')?.textContent.trim() || '',
+      location: currentProfile.location || locEl?.textContent.trim() || '',
       stat1_val: stats[0]?.val || '',
       stat1_lbl: stats[0]?.lbl || '',
       stat2_val: stats[1]?.val || '',
@@ -566,7 +584,7 @@ async function uploadProfileAvatar(event) {
       academics_desc: boxes[0]?.desc || '',
       sports_desc: boxes[1]?.desc || '',
       creative_desc: boxes[2]?.desc || '',
-      email: currentProfile.email || document.getElementById('hero-email').href.replace('mailto:', ''),
+      email: currentProfile.email || (mailEl?.href || '').replace('mailto:', ''),
       github: links[0]?.url || '',
       linkedin: links[1]?.url || '',
       perspectives: currentProfile.perspectives || JSON.stringify({ boxes, stats, links })
@@ -585,7 +603,7 @@ async function uploadProfileAvatar(event) {
   } catch (err) {
     alert('Error uploading photo: ' + err.message);
   } finally {
-    avatarImg.style.opacity = '1';
+    if (avatarImg) avatarImg.style.opacity = '1';
   }
 }
 
@@ -605,9 +623,10 @@ async function saveProfileChanges(e) {
     const updatedBoxes = collectPerspectivesFromEditor();
     const updatedStats = collectStatsFromEditor();
     const updatedLinks = collectLinksFromEditor();
+    const avatarEl = getHeroAvatarEl();
 
     const payload = {
-      avatar_url: currentProfile.avatar_url || document.getElementById('hero-avatar').src,
+      avatar_url: currentProfile.avatar_url || avatarEl?.src || '',
       cv_url: cvUrl,
       badge: document.getElementById('edit-badge').value,
       name: document.getElementById('edit-name').value,
@@ -696,7 +715,7 @@ function renderEditorImagesPreview() {
 
   wrap.innerHTML = allItems.map((item, globalIdx) => `
     <div class="relative rounded-xl overflow-hidden border ${globalIdx === 0 ? 'border-cyan-400 ring-2 ring-cyan-400/30' : 'border-white/15'} aspect-square group bg-slate-900">
-      <img src="${item.src}" class="w-full h-full object-cover" />
+      <img src="${escapeHtml(item.src)}" class="w-full h-full object-cover" />
       ${globalIdx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[9px] font-bold">COVER</span>` : `
         <button type="button" onclick="setAsCoverItem('${item.type}', ${item.index})" title="Set as Cover" class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[9px] hover:bg-cyan-400 hover:text-slate-950 transition">★ Cover</button>
       `}
@@ -737,54 +756,62 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   const grid = document.getElementById(containerId);
   if (!grid) return;
 
+  const fetchLimit = category === 'all' ? limit : Math.max(limit * 5, 150);
+  let items = [];
+
   try {
-    const res = await fetch(`/api/items?limit=${limit}`);
+    const res = await fetch(`/api/items?limit=${fetchLimit}`);
     if (!res.ok) throw new Error('API error');
     const data = await res.json();
-    let items = data.items || [];
+    items = data.items || [];
 
     if (category !== 'all') {
       const allowed = category.toLowerCase().split(',').map(c => c.trim());
-      items = items.filter(i => allowed.includes(i.category.toLowerCase()));
+      items = items.filter(i => allowed.includes(String(i.category || '').toLowerCase()));
     }
-    loadedItems = items;
+    items = items.slice(0, limit);
   } catch (e) {
-    loadedItems = [];
+    items = [];
   }
+
+  // Merge into loadedItems without wiping items from other grids on index.html
+  const byId = new Map(loadedItems.map(i => [String(i.id), i]));
+  items.forEach(i => byId.set(String(i.id), i));
+  loadedItems = Array.from(byId.values());
 
   const isAdmin = Boolean(getAdminToken());
 
-  if (loadedItems.length === 0) {
+  if (items.length === 0) {
     grid.innerHTML = `<div class="liquid-glass rounded-3xl p-8 text-center text-slate-400 col-span-full">No entries added here yet.</div>`;
     return;
   }
 
-  grid.innerHTML = loadedItems.map(item => {
+  grid.innerHTML = items.map(item => {
     const images = parseItemImages(item.image_url);
     const coverImg = images[0] || '';
     const extraCount = images.length > 1 ? images.length - 1 : 0;
 
     return `
-      <article onclick="openModal('${item.id}')" class="liquid-glass rounded-3xl p-6 cursor-pointer flex flex-col justify-between group reveal relative">
+      <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass rounded-3xl p-6 cursor-pointer flex flex-col justify-between group reveal relative">
         ${isAdmin ? `
           <div onclick="event.stopPropagation()" class="absolute top-4 right-4 z-10 flex items-center gap-1.5">
-            <button onclick="openItemEditor('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button>
-            <button onclick="deletePortfolioItem('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/90 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button>
+            <button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button>
+            <button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button>
           </div>
         ` : ''}
         <div>
           ${coverImg ? `
             <div class="mb-4 rounded-2xl overflow-hidden h-48 border border-white/10 relative">
-              <img src="${coverImg}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+              <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
               ${extraCount > 0 ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">📷 +${extraCount}</span>` : ''}
             </div>
           ` : ''}
           <div class="flex items-center justify-between mb-3">
-            <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${item.category}</span>
-            <span class="text-xs text-slate-400">${item.date || ''}</span>
+            <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${escapeHtml(item.category)}</span>
+            <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
           </div>
-          <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-300 transition mb-2">${item.title}</h3>
-          <p class="text-sm text-slate-300 line-clamp-2 leading-relaxed">${item.summary}</p>
+          <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-300 transition mb-2">${escapeHtml(item.title)}</h3>
+          <p class="text-sm text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(item.summary)}</p>
         </div>
         <div class="mt-5 text-xs font-medium text-cyan-300 flex items-center gap-1">
           Read story <span class="group-hover:translate-x-1 transition-transform">→</span>
@@ -793,11 +820,94 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
     `;
   }).join('');
 
-  initScrollReveal();
+  if (typeof window.onPortfolioGridRendered === 'function') {
+    window.onPortfolioGridRendered(containerId, grid);
+  }
 
   const params = new URLSearchParams(window.location.search);
   const postId = params.get('post');
-  if (postId) openModal(postId, false);
+  if (postId && !currentPostId) openModal(postId, false);
+}
+
+// Replayable scroll reveal that NEVER hides cards already visible in the viewport
+function bindSubpageGridReveal(gridId) {
+  if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+
+  const runReveal = () => {
+    const cards = Array.from(grid.children).filter(el => el.tagName === 'ARTICLE');
+    if (!cards.length) return;
+
+    if (Array.isArray(grid._stBatch)) {
+      grid._stBatch.forEach(t => t.kill());
+    }
+    grid._stBatch = [];
+
+    const foldY = window.innerHeight * 0.96;
+    const visibleNow = [];
+    const belowFold = [];
+
+    cards.forEach(card => {
+      gsap.killTweensOf(card);
+      if (card.getBoundingClientRect().top < foldY) {
+        visibleNow.push(card);
+      } else {
+        belowFold.push(card);
+      }
+    });
+
+    if (visibleNow.length) {
+      gsap.set(visibleNow, { opacity: 1, y: 0, clearProps: 'transform' });
+    }
+
+    if (belowFold.length) {
+      gsap.set(belowFold, { opacity: 0, y: 26 });
+      const batch = ScrollTrigger.batch(belowFold, {
+        start: 'top 93%',
+        onEnter: (els) => {
+          gsap.to(els, {
+            opacity: 1,
+            y: 0,
+            duration: 0.45,
+            stagger: 0.06,
+            ease: 'power2.out',
+            overwrite: true,
+            clearProps: 'transform'
+          });
+        },
+        onEnterBack: (els) => {
+          gsap.to(els, {
+            opacity: 1,
+            y: 0,
+            duration: 0.4,
+            stagger: 0.05,
+            ease: 'power2.out',
+            overwrite: true,
+            clearProps: 'transform'
+          });
+        },
+        onLeaveBack: (els) => {
+          gsap.killTweensOf(els);
+          gsap.set(els, { opacity: 0, y: 26 });
+        }
+      });
+      grid._stBatch = Array.isArray(batch) ? batch : [batch];
+    }
+
+    ScrollTrigger.refresh();
+  };
+
+  if (grid._revealObserver) grid._revealObserver.disconnect();
+  let timer = null;
+  grid._revealObserver = new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(runReveal, 30);
+  });
+  grid._revealObserver.observe(grid, { childList: true });
+  runReveal();
 }
 
 function openItemEditor(editId = null, defaultCategory = null) {
@@ -918,7 +1028,7 @@ async function deletePortfolioItem(id) {
   }
 }
 
-// ================= HYBRID MODAL & SCROLL REVEAL =================
+// ================= HYBRID MODAL =================
 
 function openModal(id, updateUrl = true) {
   const item = loadedItems.find(i => String(i.id) === String(id));
@@ -945,8 +1055,8 @@ function openModal(id, updateUrl = true) {
   if (galleryWrap && galleryGrid) {
     if (images.length > 1) {
       galleryGrid.innerHTML = images.slice(1).map(url => `
-        <a href="${url}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900">
-          <img src="${url}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+        <a href="${escapeHtml(url)}" target="_blank" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900">
+          <img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
         </a>
       `).join('');
       galleryWrap.classList.remove('hidden');
@@ -977,25 +1087,17 @@ function closeModal(updateUrl = true) {
   modal.classList.add('hidden');
   modal.classList.remove('flex');
   document.body.style.overflow = '';
+  currentPostId = null;
   if (updateUrl) history.pushState({}, '', window.location.pathname);
 }
 
 function copyPostLink() {
   if (!currentPostId) return;
   const fullUrl = `${window.location.origin}/post.html?id=${currentPostId}`;
-  navigator.clipboard.writeText(fullUrl);
+  navigator.clipboard?.writeText(fullUrl);
   const btn = document.getElementById('copy-link-btn');
   btn.textContent = 'Copied!';
   setTimeout(() => btn.textContent = 'Copy Link', 2000);
-}
-
-function initScrollReveal() {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) entry.target.classList.add('visible');
-    });
-  }, { threshold: 0.1 });
-  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 }
 
 window.addEventListener('popstate', () => {
@@ -1007,7 +1109,6 @@ window.addEventListener('popstate', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   checkAdminState();
-  initScrollReveal();
 
   if (window.location.search.includes('admin') && !getAdminToken()) {
     openAdminLogin();

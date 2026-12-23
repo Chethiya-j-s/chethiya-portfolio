@@ -10,7 +10,7 @@
   --text-muted: #cbd5e1;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
@@ -162,17 +162,16 @@ body {
   bottom: 0;
   width: min(36vw, 420px);
   max-height: 75vh;
-  opacity: 0.42; /* Visible by default on subpages (academics, sports, creative) */
+  opacity: 0.42;
   pointer-events: none;
   user-select: none;
-  z-index: 16; /* Above .iris-section bg (z-15), below main cards (z-20) */
+  z-index: 16;
   filter: drop-shadow(-14px 8px 30px rgba(225, 29, 72, 0.25))
           drop-shadow(12px 8px 28px rgba(34, 211, 238, 0.16));
   -webkit-mask-image: linear-gradient(315deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
   mask-image: linear-gradient(315deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
 }
 
-/* On home page, start hidden so GSAP fades it in after hero scrolls out */
 body.home-page #explore-side-portrait {
   opacity: 0;
 }
@@ -220,7 +219,7 @@ body.home-page #explore-side-portrait {
   border-right: 1px solid;
 }
 
-/* iOS Liquid Glass Effect (V1 Backwards Compatibility — Crimson Tuned) */
+/* iOS Liquid Glass Effect */
 .liquid-glass {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
   backdrop-filter: blur(22px) saturate(160%);
@@ -244,7 +243,6 @@ body.home-page #explore-side-portrait {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* Fluid Background Blobs (Subtle compatibility for subpages) */
 .blob {
   position: fixed;
   border-radius: 50%;
@@ -264,13 +262,7 @@ body.home-page #explore-side-portrait {
   100% { transform: translate(-25px, 25px) scale(0.95); }
 }
 
-/* Smooth Entrance Reveal — fixed so async-loaded cards are always visible */
 .reveal {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.reveal.visible {
   opacity: 1;
   transform: translateY(0);
 }

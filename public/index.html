@@ -442,7 +442,6 @@
       .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
 
-    // 3. Replayable Fade + Lift for Below-the-Fold Sections
     document.querySelectorAll('.scroll-fade').forEach((section) => {
       gsap.fromTo(
         section,
@@ -450,101 +449,88 @@
         {
           y: 0,
           opacity: 1,
-          duration: 0.65,
+          duration: 0.6,
           ease: 'power2.out',
-          clearProps: 'transform,opacity',
+          clearProps: 'transform',
           scrollTrigger: {
             trigger: section,
-            start: 'top 88%',
+            start: 'top 90%',
             toggleActions: 'restart none none reset'
           }
         }
       );
     });
 
-    // 4. Sequential Reel-Swipe Transitions (replayable on scroll up & down)
-    function animateCardsSwipe(grid, order) {
-      if (!grid || !grid.children.length) return;
-      const cards = Array.from(grid.children);
-      cards.forEach((c) => c.classList.add('seq-card'));
+    function animateSectionCards(grid, section, order) {
+      if (!grid) return;
+      const cards = Array.from(grid.children).filter(el => el.tagName === 'ARTICLE');
+      if (!cards.length) return;
+
+      if (grid._secTrigger) grid._secTrigger.kill();
 
       const fromTop = order % 2 === 1;
-      const sectionEl = grid.closest('.seq-section') || grid;
+      const playIn = () => {
+        gsap.killTweensOf(cards);
+        gsap.fromTo(
+          cards,
+          { y: fromTop ? -26 : 26, opacity: 0, scale: 0.98 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.55,
+            stagger: 0.08,
+            ease: 'power3.out',
+            overwrite: true,
+            clearProps: 'transform'
+          }
+        );
+      };
 
-      if (grid._swipeTrigger) {
-        grid._swipeTrigger.kill();
-      }
-
-      gsap.set(cards, {
-        clipPath: fromTop ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)',
-        y: fromTop ? -44 : 44,
-        scale: 0.96,
-        opacity: 0
-      });
-
-      const tl = gsap.timeline({ paused: true });
-      tl.to(cards, {
-        clipPath: 'inset(0% 0% 0% 0%)',
-        y: 0,
-        scale: 1,
-        opacity: 1,
-        duration: 0.68,
-        stagger: 0.08,
-        ease: 'expo.out',
-        clearProps: 'transform,clip-path,opacity'
-      });
-
-      grid._swipeTrigger = ScrollTrigger.create({
-        trigger: sectionEl,
-        start: 'top 82%',
-        onEnter: () => tl.restart(),
-        onEnterBack: () => tl.restart(),
+      grid._secTrigger = ScrollTrigger.create({
+        trigger: section,
+        start: 'top 86%',
+        onEnter: playIn,
+        onEnterBack: playIn,
         onLeaveBack: () => {
-          tl.pause(0);
-          gsap.set(cards, {
-            clipPath: fromTop ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)',
-            y: fromTop ? -44 : 44,
-            scale: 0.96,
-            opacity: 0
-          });
+          gsap.killTweensOf(cards);
+          gsap.set(cards, { y: fromTop ? -26 : 26, opacity: 0 });
         }
       });
+
+      if (section.getBoundingClientRect().top < window.innerHeight * 0.86) {
+        playIn();
+      }
     }
 
     document.querySelectorAll('.seq-section').forEach((section) => {
       const order = parseInt(section.dataset.seqOrder || '1', 10);
       const header = section.querySelector('.seq-header');
+      const grid = section.querySelector('[id^="preview-"]');
 
       if (header) {
         gsap.fromTo(
           header,
-          { y: order % 2 === 1 ? -24 : 24, opacity: 0 },
+          { y: order % 2 === 1 ? -20 : 20, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.55,
+            duration: 0.5,
             ease: 'power3.out',
-            clearProps: 'transform,opacity',
+            clearProps: 'transform',
             scrollTrigger: {
               trigger: section,
-              start: 'top 86%',
+              start: 'top 88%',
               toggleActions: 'restart none none reset'
             }
           }
         );
       }
 
-      const grid = section.querySelector('[id^="preview-"]');
       if (!grid) return;
-
-      const obs = new MutationObserver(() => {
-        if (!grid.children.length) return;
-        animateCardsSwipe(grid, order);
-        ScrollTrigger.refresh();
-      });
-
+      const obs = new MutationObserver(() => animateSectionCards(grid, section, order));
       obs.observe(grid, { childList: true });
-      if (grid.children.length > 0) animateCardsSwipe(grid, order);
+      animateSectionCards(grid, section, order);
     });
   </script>
 </body>
