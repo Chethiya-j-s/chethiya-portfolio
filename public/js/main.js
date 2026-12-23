@@ -8,6 +8,17 @@ const registeredGrids = new Map();
 const uploadingAvatarSlots = new Set();
 
 const DEFAULT_HERO_AVATAR = 'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png';
+const HERO_HUD_STORAGE_KEY = 'cjs_hero_hud_v1';
+
+const DEFAULT_HERO_HUD = {
+  greeting: "Hi, I'm",
+  cvLabel: '↓ CV',
+  whatDo: [
+    'Embedded Systems & IoT',
+    'Volleyball Spiker',
+    'Music & Live Audio'
+  ]
+};
 
 const AVATAR_META = {
   v2_hero: {
@@ -201,6 +212,7 @@ function getBentoData() {
     { label: 'LinkedIn', url: currentProfile.linkedin || 'https://linkedin.com' }
   ];
   let parsedV2Avatars = {};
+  let parsedHeroHud = {};
 
   if (currentProfile && currentProfile.perspectives) {
     try {
@@ -214,9 +226,28 @@ function getBentoData() {
         if (parsed.v2_avatars && typeof parsed.v2_avatars === 'object') {
           parsedV2Avatars = parsed.v2_avatars;
         }
+        if (parsed.hero_hud && typeof parsed.hero_hud === 'object') {
+          parsedHeroHud = parsed.hero_hud;
+        }
       }
     } catch {}
   }
+
+  let cachedHud = {};
+  try {
+    cachedHud = JSON.parse(localStorage.getItem(HERO_HUD_STORAGE_KEY) || '{}');
+  } catch {}
+
+  const rawWhatDo = parsedHeroHud.whatDo ?? cachedHud.whatDo ?? DEFAULT_HERO_HUD.whatDo;
+  const whatDo = Array.isArray(rawWhatDo)
+    ? rawWhatDo.map(item => String(item).replace(/^[•\-]\s*/, '').trim()).filter(Boolean)
+    : String(rawWhatDo).split('\n').map(item => item.replace(/^[•\-]\s*/, '').trim()).filter(Boolean);
+
+  const heroHud = {
+    greeting: String(parsedHeroHud.greeting ?? cachedHud.greeting ?? DEFAULT_HERO_HUD.greeting).trim() || DEFAULT_HERO_HUD.greeting,
+    cvLabel: String(parsedHeroHud.cvLabel ?? cachedHud.cvLabel ?? DEFAULT_HERO_HUD.cvLabel).trim() || DEFAULT_HERO_HUD.cvLabel,
+    whatDo: whatDo.length > 0 ? whatDo : DEFAULT_HERO_HUD.whatDo
+  };
 
   const avatars = {
     v2_hero: String(parsedV2Avatars.v2_hero || DEFAULT_HERO_AVATAR).trim(),
@@ -225,7 +256,45 @@ function getBentoData() {
     v2_creative: String(parsedV2Avatars.v2_creative || '').trim()
   };
 
-  return { boxes, stats, links, avatars };
+  return { boxes, stats, links, avatars, heroHud };
+}
+
+function applyHeroHudToDom() {
+  const { heroHud } = getBentoData();
+
+  const greetingEl = document.getElementById('hero-greeting');
+  if (greetingEl) greetingEl.textContent = heroHud.greeting;
+
+  const cvBtn = document.getElementById('hero-cv-btn');
+  if (cvBtn) cvBtn.textContent = heroHud.cvLabel;
+
+  const whatDoEl = document.getElementById('hero-what-i-do');
+  if (whatDoEl) {
+    whatDoEl.innerHTML = heroHud.whatDo
+      .map(item => `<span class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">• ${escapeHtml(item)}</span>`)
+      .join('');
+  }
+}
+
+function collectHeroHudFromEditor() {
+  const greeting = (document.getElementById('edit-greeting')?.value || DEFAULT_HERO_HUD.greeting).trim() || DEFAULT_HERO_HUD.greeting;
+  const cvLabel = (document.getElementById('edit-cv-label')?.value || DEFAULT_HERO_HUD.cvLabel).trim() || DEFAULT_HERO_HUD.cvLabel;
+  const rawLines = (document.getElementById('edit-what-i-do')?.value || '')
+    .split('\n')
+    .map(item => item.replace(/^[•\-]\s*/, '').trim())
+    .filter(Boolean);
+
+  const heroHud = {
+    greeting,
+    cvLabel,
+    whatDo: rawLines.length > 0 ? rawLines : DEFAULT_HERO_HUD.whatDo
+  };
+
+  try {
+    localStorage.setItem(HERO_HUD_STORAGE_KEY, JSON.stringify(heroHud));
+  } catch {}
+
+  return heroHud;
 }
 
 function resolveHomeJumpLink(rawLink = '') {
@@ -658,11 +727,12 @@ function collectPerspectivesFromEditor() {
 }
 
 function buildProfilePayload(overrides = {}) {
-  const { boxes, stats, links, avatars } = getBentoData();
+  const { boxes, stats, links, avatars, heroHud } = getBentoData();
   const mergedBoxes = overrides.boxes || boxes;
   const mergedStats = overrides.stats || stats;
   const mergedLinks = overrides.links || links;
   const mergedV2Avatars = { ...avatars, ...(overrides.v2_avatars || {}) };
+  const mergedHeroHud = { ...heroHud, ...(overrides.hero_hud || {}) };
 
   let legacyAvatars;
   try {
@@ -678,7 +748,8 @@ function buildProfilePayload(overrides = {}) {
     boxes: mergedBoxes,
     stats: mergedStats,
     links: mergedLinks,
-    v2_avatars: mergedV2Avatars
+    v2_avatars: mergedV2Avatars,
+    hero_hud: mergedHeroHud
   };
   if (legacyAvatars) perspectivesObj.avatars = legacyAvatars;
 
@@ -725,13 +796,14 @@ async function loadProfileData() {
     cvBtn.classList.remove('hidden');
   }
 
+  applyHeroHudToDom();
   renderAllAvatarSlots();
   renderPerspectivesBento();
   renderFloatingSocialDock();
 }
 
 function openProfileEditor() {
-  const { boxes, stats, links } = getBentoData();
+  const { boxes, stats, links, heroHud } = getBentoData();
   const locEl = document.getElementById('hero-location');
   const mailEl = document.getElementById('hero-email');
 
@@ -742,6 +814,15 @@ function openProfileEditor() {
   document.getElementById('edit-email').value = currentProfile.email || (mailEl?.href || '').replace('mailto:', '') || '';
   document.getElementById('edit-cv-file').value = '';
   document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
+
+  const greetingInput = document.getElementById('edit-greeting');
+  if (greetingInput) greetingInput.value = heroHud.greeting;
+
+  const cvLabelInput = document.getElementById('edit-cv-label');
+  if (cvLabelInput) cvLabelInput.value = heroHud.cvLabel;
+
+  const whatDoInput = document.getElementById('edit-what-i-do');
+  if (whatDoInput) whatDoInput.value = heroHud.whatDo.join('\n');
 
   renderAvatarsEditorList();
   renderStatsEditorList(stats);
@@ -880,6 +961,8 @@ async function saveProfileChanges(e) {
       cvUrl = await uploadImageToR2(cvFile, 'cv');
     }
 
+    const heroHud = collectHeroHudFromEditor();
+
     const payload = buildProfilePayload({
       cv_url: cvUrl,
       badge: document.getElementById('edit-badge').value,
@@ -887,6 +970,7 @@ async function saveProfileChanges(e) {
       bio: document.getElementById('edit-bio').value,
       location: document.getElementById('edit-location').value,
       email: document.getElementById('edit-email').value,
+      hero_hud: heroHud,
       boxes: collectPerspectivesFromEditor(),
       stats: collectStatsFromEditor(),
       links: collectLinksFromEditor()
@@ -898,6 +982,7 @@ async function saveProfileChanges(e) {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error('Failed to save profile');
+    currentProfile = payload;
     await loadProfileData();
     closeProfileEditor();
   } catch (err) {
@@ -1285,6 +1370,7 @@ window.addEventListener('popstate', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   checkAdminState();
+  applyHeroHudToDom();
   renderAllAvatarSlots();
   if (window.location.search.includes('admin') && !getAdminToken()) openAdminLogin();
   const modal = document.getElementById('article-modal');
