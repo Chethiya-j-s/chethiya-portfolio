@@ -4,6 +4,7 @@ let currentProfile = {};
 let activeContainerId = 'highlights-grid';
 let activeCategoryFilter = 'all';
 let activeLimit = 6;
+const registeredGrids = new Map();
 
 const defaultPerspectives = [
   {
@@ -47,7 +48,7 @@ function escapeHtml(str = '') {
 }
 
 function getHeroAvatarEl() {
-  return document.getElementById('hero-avatar') || document.getElementById('hero-portrait');
+  return document.getElementById('hero-avatar');
 }
 
 // ================= ADMIN AUTH & IN-PLACE MODE =================
@@ -104,7 +105,7 @@ async function submitAdminLogin(e) {
     localStorage.setItem('cs_admin_token', data.token);
     closeAdminLogin();
     checkAdminState();
-    loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+    await reloadAllGrids();
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -114,7 +115,7 @@ async function submitAdminLogin(e) {
 function adminLogout() {
   localStorage.removeItem('cs_admin_token');
   checkAdminState();
-  loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+  reloadAllGrids();
 }
 
 window.addEventListener('keydown', (e) => {
@@ -748,6 +749,17 @@ function removeEditorItem(type, index) {
   renderEditorImagesPreview();
 }
 
+async function reloadAllGrids() {
+  const entries = Array.from(registeredGrids.entries());
+  if (entries.length === 0) {
+    await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+    return;
+  }
+  await Promise.all(
+    entries.map(([id, cfg]) => loadPortfolioItems(id, cfg.category, cfg.limit))
+  );
+}
+
 async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   activeContainerId = containerId;
   activeCategoryFilter = category;
@@ -755,6 +767,8 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
 
   const grid = document.getElementById(containerId);
   if (!grid) return;
+
+  registeredGrids.set(containerId, { category, limit });
 
   const fetchLimit = category === 'all' ? limit : Math.max(limit * 5, 150);
   let items = [];
@@ -1005,7 +1019,7 @@ async function savePortfolioItem(e) {
     editorPendingFiles.forEach(p => URL.revokeObjectURL(p.previewUrl));
     editorPendingFiles = [];
     closeItemEditor();
-    await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+    await reloadAllGrids();
   } catch (err) {
     alert(err.message);
   } finally {
@@ -1022,7 +1036,8 @@ async function deletePortfolioItem(id) {
       headers: { 'Authorization': `Bearer ${getAdminToken()}` }
     });
     if (!res.ok) throw new Error('Delete failed');
-    await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit);
+    loadedItems = loadedItems.filter(i => String(i.id) !== String(id));
+    await reloadAllGrids();
   } catch (err) {
     alert(err.message);
   }
