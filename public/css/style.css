@@ -493,3 +493,13 @@ body.admin-active .admin-block:not(.hidden) {
     animation: none !important;
   }
 }
+
+@media (min-width: 1024px) {
+  .subpage-avatar-stage {
+    position: sticky;
+    top: 120px;
+    align-self: flex-start;
+    margin-left: auto;
+    z-index: 10;
+  }
+}
