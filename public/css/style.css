@@ -6,6 +6,7 @@
   --accent-red: #e11d48;
   --accent-red-soft: rgba(225, 29, 72, 0.25);
   --accent-cyan: #22d3ee;
+  --accent-amber: #fbbf24;
   --text-main: #f8fafc;
   --text-muted: #cbd5e1;
 }
@@ -14,12 +15,17 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: 96px;
+}
+
 body {
   background: radial-gradient(circle at 50% 35%, var(--bg-crimson) 0%, #140202 45%, var(--bg-deep) 100%);
   background-attachment: fixed;
   color: var(--text-main);
   font-family: 'Inter', sans-serif;
   overflow-x: hidden;
+  overflow-x: clip;
   margin: 0;
 }
 
@@ -60,7 +66,7 @@ body {
   pointer-events: none;
 }
 
-/* Editorial Dark Glass Cards (V2 Hero HUDs) */
+/* Editorial Dark Glass Cards (Hero HUDs) */
 .editorial-panel {
   background: rgba(15, 4, 5, 0.72);
   backdrop-filter: blur(14px);
@@ -81,10 +87,20 @@ body {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(225, 29, 72, 0.15);
 }
 
-/* Portrait Rim Glow (matches red/blue lighting) */
+/* Portrait Rim Glow */
 .hero-portrait-img {
   filter: drop-shadow(-18px 10px 35px rgba(225, 29, 72, 0.32))
           drop-shadow(18px 10px 35px rgba(34, 211, 238, 0.22));
+}
+
+/* If Hero is replaced with a looping video */
+#hero-portrait-wrap .avatar-media-video {
+  max-height: 100%;
+  width: auto;
+  border-radius: 1.5rem;
+  object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse 85% 90% at 50% 45%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 90% at 50% 45%, #000 58%, transparent 100%);
 }
 
 /* Post-load Idle Floating & Subtle Breathing Animations */
@@ -96,6 +112,11 @@ body {
 @keyframes hudFloatRight {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(7px); }
+}
+
+@keyframes avatarIdleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes panelGlowPulse {
@@ -121,10 +142,11 @@ body {
   animation: panelGlowPulse 5.5s ease-in-out infinite;
 }
 
-/* Seamless blend from Hero crimson into Explore section */
+/* Seamless blend from Hero crimson into stage 2 */
 .iris-section {
   position: relative;
   z-index: 15;
+  overflow-x: clip;
   background: linear-gradient(
     180deg,
     rgba(11, 2, 2, 0) 0%,
@@ -155,25 +177,165 @@ body {
   z-index: 12;
 }
 
-/* Side Half-Portrait Watermark — Fixed on Bottom-Right Corner */
-#explore-side-portrait {
-  position: fixed;
-  right: -2%;
-  bottom: 0;
-  width: min(36vw, 420px);
-  max-height: 75vh;
-  opacity: 0.42;
-  pointer-events: none;
-  user-select: none;
-  z-index: 16;
-  filter: drop-shadow(-14px 8px 30px rgba(225, 29, 72, 0.25))
-          drop-shadow(12px 8px 28px rgba(34, 211, 238, 0.16));
-  -webkit-mask-image: linear-gradient(315deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(315deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
+/* ================= THEME ACCENTS (Shared across Home & Subpages) ================= */
+.theme-rose {
+  --sec-accent: #f43f5e;
+  --sec-accent-rgb: 244, 63, 94;
+  --sec-glow: rgba(225, 29, 72, 0.28);
+  --sec-border: rgba(244, 63, 94, 0.42);
+  --sec-soft: rgba(244, 63, 94, 0.14);
 }
 
-body.home-page #explore-side-portrait {
-  opacity: 0;
+.theme-cyan {
+  --sec-accent: #22d3ee;
+  --sec-accent-rgb: 34, 211, 238;
+  --sec-glow: rgba(34, 211, 238, 0.24);
+  --sec-border: rgba(34, 211, 238, 0.42);
+  --sec-soft: rgba(34, 211, 238, 0.12);
+}
+
+.theme-amber {
+  --sec-accent: #fbbf24;
+  --sec-accent-rgb: 251, 191, 36;
+  --sec-glow: rgba(245, 158, 11, 0.24);
+  --sec-border: rgba(251, 191, 36, 0.42);
+  --sec-soft: rgba(245, 158, 11, 0.13);
+}
+
+/* Compact Explore Jump Tiles */
+.explore-chip {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.explore-chip:hover {
+  transform: translateY(-3px);
+  border-color: var(--sec-border, rgba(244, 63, 94, 0.45));
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), 0 0 22px var(--sec-glow, rgba(225, 29, 72, 0.18));
+}
+
+/* ================= ZIGZAG STICKY AVATAR FRAMES ================= */
+.avatar-slot-card {
+  position: relative;
+  border-radius: 1.75rem;
+  min-height: 290px;
+  height: 330px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 62%, var(--sec-glow, rgba(225, 29, 72, 0.2)) 0%, rgba(12, 5, 6, 0.55) 56%, rgba(8, 3, 4, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+@media (min-width: 1024px) {
+  .avatar-slot-card {
+    height: min(68vh, 520px);
+    min-height: 410px;
+  }
+}
+
+.avatar-slot-card.is-filled {
+  border-color: rgba(var(--sec-accent-rgb, 244, 63, 94), 0.28);
+}
+
+.avatar-slot-card::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 32%;
+  background: linear-gradient(180deg, rgba(10, 5, 5, 0) 0%, rgba(10, 5, 5, 0.72) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.avatar-slot-media-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1;
+}
+
+.avatar-slot-media-wrap .avatar-media-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 10px 30px var(--sec-glow, rgba(225, 29, 72, 0.3)));
+  animation: avatarIdleFloat 6.5s ease-in-out infinite;
+}
+
+.avatar-slot-media-wrap .avatar-media-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.96) 72%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.96) 72%, rgba(0, 0, 0, 0) 100%);
+}
+
+.avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1.5rem;
+  position: relative;
+  z-index: 3;
+}
+
+.avatar-placeholder-ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 9999px;
+  border: 1px dashed rgba(var(--sec-accent-rgb, 244, 63, 94), 0.45);
+  background: radial-gradient(circle, var(--sec-soft, rgba(244, 63, 94, 0.14)) 0%, transparent 70%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  animation: avatarIdleFloat 5.8s ease-in-out infinite;
+}
+
+/* Subpage Split Hero Avatar Stage (used in Step 2 subpages) */
+.subpage-avatar-stage {
+  max-width: 340px;
+  width: 100%;
+  margin-left: auto;
+}
+
+/* 6th Slot "View All →" Dark CTA Card */
+.view-all-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  min-height: 220px;
+  background:
+    radial-gradient(circle at 85% 15%, var(--sec-soft, rgba(244, 63, 94, 0.16)) 0%, rgba(9, 4, 5, 0.94) 60%),
+    #070304;
+  border: 1px dashed rgba(var(--sec-accent-rgb, 244, 63, 94), 0.36);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.52);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.view-all-card:hover {
+  transform: translateY(-4px);
+  border-style: solid;
+  border-color: var(--sec-border, rgba(244, 63, 94, 0.6));
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px var(--sec-glow, rgba(225, 29, 72, 0.22));
 }
 
 /* Version 1 Floating Social/Profile Dock */
@@ -231,7 +393,7 @@ body.home-page #explore-side-portrait {
 
 .liquid-glass:hover {
   transform: translateY(-4px);
-  border-color: rgba(225, 29, 72, 0.45);
+  border-color: var(--sec-border, rgba(225, 29, 72, 0.45));
   box-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.3);
 }
 
@@ -270,6 +432,9 @@ body.home-page #explore-side-portrait {
 /* Admin Edit Mode Highlight */
 body.admin-active .admin-only {
   display: inline-flex !important;
+}
+body.admin-active .admin-flex {
+  display: flex !important;
 }
 body.admin-active .admin-block {
   display: block !important;

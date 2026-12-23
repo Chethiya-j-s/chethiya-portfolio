@@ -5,37 +5,76 @@ let activeContainerId = 'highlights-grid';
 let activeCategoryFilter = 'all';
 let activeLimit = 6;
 const registeredGrids = new Map();
+const uploadingAvatarSlots = new Set();
+
+const DEFAULT_HERO_AVATAR = 'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png';
+
+const AVATAR_META = {
+  hero: {
+    label: 'Hero Portrait',
+    sub: 'Main landing visual',
+    theme: 'rose',
+    number: '00',
+    defaultUrl: DEFAULT_HERO_AVATAR,
+    hint: 'Transparent cutout PNG or looping MP4/WebM'
+  },
+  academics: {
+    label: 'Academics Avatar',
+    sub: 'Engineering & Projects',
+    theme: 'rose',
+    number: '01',
+    defaultUrl: '',
+    hint: 'Degree coat, blazer, or tech visual'
+  },
+  sports: {
+    label: 'Sports Avatar',
+    sub: 'Volleyball & Athletics',
+    theme: 'cyan',
+    number: '02',
+    defaultUrl: '',
+    hint: 'Jersey portrait or volleyball loop'
+  },
+  creative: {
+    label: 'Creative Avatar',
+    sub: 'Music, Stage & Volunteering',
+    theme: 'amber',
+    number: '03',
+    defaultUrl: '',
+    hint: 'Vocal, acoustic, or stage visual'
+  }
+};
 
 const defaultPerspectives = [
   {
-    badge: 'Engineering & Tech',
+    badge: '01 • Engineering & Tech',
     title: 'Academics & Projects',
-    desc: 'Embedded systems, NILM smart energy monitoring, Python/C++ builds, and academic milestones at UoM ENTC.',
-    link: 'academics.html',
-    color: 'blue'
+    desc: 'Embedded hardware, smart energy builds & UoM ENTC.',
+    link: '#section-academics',
+    color: 'rose'
   },
   {
-    badge: 'Athletics',
-    title: 'Volleyball',
-    desc: 'University indoor & beach volleyball journey, tournament highlights, and court moments.',
-    link: 'sports.html',
+    badge: '02 • Athletics',
+    title: 'Sports & Volleyball',
+    desc: 'Indoor & beach volleyball court highlights.',
+    link: '#section-sports',
+    color: 'cyan'
+  },
+  {
+    badge: '03 • Arts & Community',
+    title: 'Creative & Volunteering',
+    desc: 'Vocals, live audio, drama & outreach.',
+    link: '#section-creative',
     color: 'amber'
-  },
-  {
-    badge: 'Arts & Community',
-    title: 'Music, Stage & Volunteering',
-    desc: 'Vocal covers, live audio mixing, stage drama, and community teaching initiatives.',
-    link: 'creative.html',
-    color: 'purple'
   }
 ];
 
 const colorStyles = {
-  blue:    { badge: 'bg-blue-500/20 text-blue-300 border-blue-400/20', grad: 'from-blue-500/10 to-cyan-500/5' },
-  amber:   { badge: 'bg-amber-500/20 text-amber-300 border-amber-400/20', grad: 'from-amber-500/10 to-orange-500/5' },
-  purple:  { badge: 'bg-purple-500/20 text-purple-300 border-purple-400/20', grad: 'from-purple-500/10 to-pink-500/5' },
-  emerald: { badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/20', grad: 'from-emerald-500/10 to-teal-500/5' },
-  rose:    { badge: 'bg-rose-500/20 text-rose-300 border-rose-400/20', grad: 'from-rose-500/10 to-red-500/5' }
+  blue:    { badge: 'text-sky-300',     dot: 'bg-sky-400',     themeClass: 'theme-cyan',  pill: 'bg-sky-500/15 text-sky-300 border-sky-400/25',       text: 'text-sky-300',     hoverText: 'group-hover:text-sky-300' },
+  cyan:    { badge: 'text-cyan-300',    dot: 'bg-cyan-400',    themeClass: 'theme-cyan',  pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',    text: 'text-cyan-300',    hoverText: 'group-hover:text-cyan-300' },
+  amber:   { badge: 'text-amber-300',   dot: 'bg-amber-400',   themeClass: 'theme-amber', pill: 'bg-amber-500/15 text-amber-300 border-amber-400/25', text: 'text-amber-300',   hoverText: 'group-hover:text-amber-300' },
+  purple:  { badge: 'text-purple-300',  dot: 'bg-purple-400',  themeClass: 'theme-rose',  pill: 'bg-purple-500/15 text-purple-300 border-purple-400/25', text: 'text-purple-300', hoverText: 'group-hover:text-purple-300' },
+  emerald: { badge: 'text-emerald-300', dot: 'bg-emerald-400', themeClass: 'theme-cyan',  pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25', text: 'text-emerald-300', hoverText: 'group-hover:text-emerald-300' },
+  rose:    { badge: 'text-rose-300',    dot: 'bg-rose-500',    themeClass: 'theme-rose',  pill: 'bg-rose-500/15 text-rose-300 border-rose-400/25',    text: 'text-rose-300',    hoverText: 'group-hover:text-rose-300' }
 };
 
 function escapeHtml(str = '') {
@@ -47,8 +86,29 @@ function escapeHtml(str = '') {
     .replace(/'/g, '&#39;');
 }
 
+function isSafeUrl(url = '') {
+  const trimmed = String(url).trim();
+  if (!trimmed) return false;
+  return /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(trimmed);
+}
+
+function isVideoUrl(url = '') {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return false;
+  return /\/video\/upload\//i.test(trimmed) || /\.(mp4|webm)(?:[?#].*)?$/i.test(trimmed);
+}
+
 function getHeroAvatarEl() {
-  return document.getElementById('hero-avatar');
+  return document.getElementById('hero-portrait') || document.getElementById('hero-avatar');
+}
+
+function getCategoryAccent(category = '', fallbackAccent = '') {
+  if (fallbackAccent && colorStyles[fallbackAccent]) return fallbackAccent;
+  const key = String(category || '').toLowerCase();
+  if (key.includes('sport')) return 'cyan';
+  if (key.includes('creative')) return 'amber';
+  if (key.includes('blog')) return 'purple';
+  return 'rose';
 }
 
 // ================= ADMIN AUTH & IN-PLACE MODE =================
@@ -105,6 +165,7 @@ async function submitAdminLogin(e) {
     localStorage.setItem('cs_admin_token', data.token);
     closeAdminLogin();
     checkAdminState();
+    renderAllAvatarSlots();
     await reloadAllGrids();
   } catch (err) {
     errEl.textContent = err.message;
@@ -115,6 +176,7 @@ async function submitAdminLogin(e) {
 function adminLogout() {
   localStorage.removeItem('cs_admin_token');
   checkAdminState();
+  renderAllAvatarSlots();
   reloadAllGrids();
 }
 
@@ -125,7 +187,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ================= DYNAMIC PERSPECTIVES, STATS & LINKS =================
+// ================= DYNAMIC PERSPECTIVES, STATS, LINKS & AVATARS =================
 
 function getBentoData() {
   let boxes = defaultPerspectives;
@@ -138,6 +200,7 @@ function getBentoData() {
     { label: 'GitHub', url: currentProfile.github || 'https://github.com/Chethiya-j-s' },
     { label: 'LinkedIn', url: currentProfile.linkedin || 'https://linkedin.com' }
   ];
+  let parsedAvatars = {};
 
   if (currentProfile && currentProfile.perspectives) {
     try {
@@ -148,11 +211,133 @@ function getBentoData() {
         if (Array.isArray(parsed.boxes) && parsed.boxes.length > 0) boxes = parsed.boxes;
         if (Array.isArray(parsed.stats) && parsed.stats.length > 0) stats = parsed.stats;
         if (Array.isArray(parsed.links)) links = parsed.links;
+        if (parsed.avatars && typeof parsed.avatars === 'object') parsedAvatars = parsed.avatars;
       }
-    } catch (e) {}
+    } catch {}
   }
 
-  return { boxes, stats, links };
+  const avatars = {
+    hero: String(parsedAvatars.hero || currentProfile.avatar_url || DEFAULT_HERO_AVATAR).trim(),
+    academics: String(parsedAvatars.academics || '').trim(),
+    sports: String(parsedAvatars.sports || '').trim(),
+    creative: String(parsedAvatars.creative || '').trim()
+  };
+
+  return { boxes, stats, links, avatars };
+}
+
+function resolveHomeJumpLink(rawLink = '') {
+  const link = String(rawLink || '').trim();
+  const sectionMap = {
+    'academics.html': '#section-academics',
+    'sports.html': '#section-sports',
+    'creative.html': '#section-creative'
+  };
+  const mapped = sectionMap[link.toLowerCase()];
+  if (mapped && document.querySelector(mapped)) {
+    return mapped;
+  }
+  return isSafeUrl(link) ? link : '#';
+}
+
+function buildAvatarMediaHtml(url, alt, extraClass = '') {
+  const safeUrl = isSafeUrl(url) ? url : '';
+  if (!safeUrl) return '';
+  if (isVideoUrl(safeUrl)) {
+    return `<video src="${escapeHtml(safeUrl)}" autoplay loop muted playsinline preload="metadata" aria-label="${escapeHtml(alt)}" class="avatar-media-video ${extraClass}"></video>`;
+  }
+  return `<img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(alt)}" class="avatar-media-img ${extraClass}" />`;
+}
+
+function renderHeroAvatarMedia(url) {
+  const mediaWrap = document.getElementById('hero-avatar-media');
+  const existingEl = getHeroAvatarEl();
+  const finalUrl = url || DEFAULT_HERO_AVATAR;
+
+  if (mediaWrap) {
+    if (isVideoUrl(finalUrl)) {
+      mediaWrap.innerHTML = `<video id="hero-portrait" src="${escapeHtml(finalUrl)}" autoplay loop muted playsinline preload="metadata" aria-label="Chethiya Senarathna" class="avatar-media-video h-full w-auto"></video>`;
+    } else {
+      mediaWrap.innerHTML = `<img id="hero-portrait" src="${escapeHtml(finalUrl)}" alt="Chethiya Senarathna" class="hero-portrait-img avatar-media-img h-full w-auto object-contain object-bottom" />`;
+    }
+  } else if (existingEl && existingEl.tagName === 'IMG' && !isVideoUrl(finalUrl)) {
+    existingEl.src = finalUrl;
+  }
+
+  const resetBtn = document.getElementById('hero-avatar-reset-btn');
+  if (resetBtn) {
+    const isCustom = Boolean(finalUrl && finalUrl !== DEFAULT_HERO_AVATAR);
+    resetBtn.classList.toggle('hidden', !isCustom);
+  }
+}
+
+function renderAvatarSlotEl(container, slotKey) {
+  const meta = AVATAR_META[slotKey];
+  if (!meta || !container) return;
+
+  const { avatars } = getBentoData();
+  const url = avatars[slotKey] || '';
+  const isBusy = uploadingAvatarSlots.has(slotKey);
+  const isAdmin = Boolean(getAdminToken());
+  const accentColors = colorStyles[meta.theme] || colorStyles.rose;
+  const inputId = `avatar-file-${slotKey}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const innerContent = url
+    ? `<div class="avatar-slot-media-wrap">${buildAvatarMediaHtml(url, meta.label)}</div>`
+    : `
+      <div class="avatar-placeholder">
+        <div class="avatar-placeholder-ring">
+          <span class="font-hero-display text-2xl ${accentColors.text} tracking-wider">${escapeHtml(meta.number)}</span>
+        </div>
+        <p class="font-display text-sm font-bold text-white tracking-wide">${escapeHtml(meta.label)}</p>
+        <p class="text-[11px] text-slate-400 mt-1 max-w-[200px] leading-relaxed">${escapeHtml(isAdmin ? meta.hint : meta.sub)}</p>
+        ${isAdmin ? `
+          <label for="${inputId}" class="mt-4 cursor-pointer px-4 py-1.5 rounded-full text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+            + Upload Photo / Video
+          </label>
+        ` : ''}
+      </div>
+    `;
+
+  const adminBar = isAdmin ? `
+    <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-950/88 backdrop-blur-md border border-white/20 shadow-xl whitespace-nowrap">
+      <label for="${inputId}" class="cursor-pointer px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition">
+        ${isBusy ? 'Uploading...' : (url ? 'Change' : 'Upload')}
+      </label>
+      ${url ? `
+        <button type="button" onclick="resetAvatarForSlot('${slotKey}')" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-red-500/15 hover:bg-red-500/30 text-red-300 transition">
+          Reset
+        </button>
+      ` : ''}
+    </div>
+  ` : '';
+
+  const busyOverlay = isBusy ? `
+    <div class="absolute inset-0 z-30 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+      <span class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-900/90 border border-white/20 text-white">Uploading...</span>
+    </div>
+  ` : '';
+
+  container.classList.add('avatar-slot-card', accentColors.themeClass);
+  container.classList.toggle('is-filled', Boolean(url));
+  container.innerHTML = `
+    ${innerContent}
+    ${adminBar}
+    ${busyOverlay}
+    <input id="${inputId}" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('${slotKey}', this)" class="hidden" />
+  `;
+}
+
+function renderAllAvatarSlots() {
+  const { avatars } = getBentoData();
+  renderHeroAvatarMedia(avatars.hero);
+
+  document.querySelectorAll('[data-avatar-slot]').forEach(el => {
+    const slotKey = el.dataset.avatarSlot;
+    if (AVATAR_META[slotKey]) {
+      renderAvatarSlotEl(el, slotKey);
+    }
+  });
 }
 
 function getSocialPlatformIcon(label = '', url = '') {
@@ -229,9 +414,28 @@ function adjustMobileAvatarSize(linkCount) {
 function renderFloatingSocialDock() {
   const desktopDock = document.getElementById('floating-social-dock');
   const mobileDock = document.getElementById('mobile-social-dock');
+  const v1Dock = document.getElementById('v1-social-dock');
   const { links } = getBentoData();
 
   adjustMobileAvatarSize(links ? links.length : 0);
+
+  if (v1Dock && Array.isArray(links) && links.length > 0) {
+    const frag = document.createDocumentFragment();
+    links.forEach(l => {
+      if (!l || !l.label || !l.url || !/^(https?:\/\/|mailto:)/i.test(l.url.trim())) return;
+      const a = document.createElement('a');
+      a.href = l.url.trim();
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap';
+      a.textContent = l.label.trim();
+      frag.appendChild(a);
+    });
+    if (frag.childNodes.length > 0) {
+      v1Dock.innerHTML = '';
+      v1Dock.appendChild(frag);
+    }
+  }
 
   if (!links || links.length === 0) {
     if (desktopDock) desktopDock.style.display = 'none';
@@ -274,67 +478,137 @@ window.addEventListener('resize', () => {
   adjustMobileAvatarSize(links ? links.length : 0);
 });
 
+// Compact EXPLORE Jump Strip (auto-scrolls smoothly to Home sections)
 function renderPerspectivesBento() {
   const grid = document.getElementById('perspectives-bento-grid');
   if (!grid) return;
 
   const { boxes, stats, links } = getBentoData();
+  const colsClass = boxes.length === 1 ? 'grid-cols-1'
+                  : boxes.length === 2 ? 'grid-cols-1 sm:grid-cols-2'
+                  : boxes.length === 3 ? 'grid-cols-1 sm:grid-cols-3'
+                  : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
 
   const cardsHtml = boxes.map((box, idx) => {
-    const st = colorStyles[box.color] || colorStyles.blue;
-    let colSpan = 'md:col-span-6';
-    if (boxes.length === 3) {
-      if (idx === 0) colSpan = 'md:col-span-7';
-      else if (idx === 1) colSpan = 'md:col-span-5';
-    }
+    const inferredColor = box.color === 'blue' && idx === 0 ? 'rose'
+                        : box.color === 'amber' && idx === 1 ? 'cyan'
+                        : box.color === 'purple' && idx === 2 ? 'amber'
+                        : box.color;
+    const st = colorStyles[inferredColor] || colorStyles.rose;
+    const resolvedLink = resolveHomeJumpLink(box.link);
+    const isAnchor = resolvedLink.startsWith('#section-');
 
     return `
-      <a href="${escapeHtml(box.link || '#')}" class="liquid-glass rounded-3xl p-7 ${colSpan} flex flex-col justify-between min-h-[210px] group bg-gradient-to-br ${st.grad}">
-        <div class="flex justify-between items-start">
-          <span class="px-3 py-1 rounded-full text-xs font-medium ${st.badge} border">${escapeHtml(box.badge)}</span>
-          <span class="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">↗</span>
+      <a href="${escapeHtml(resolvedLink)}"
+         ${isAnchor ? `data-jump-target="${escapeHtml(resolvedLink)}"` : ''}
+         class="explore-chip ${st.themeClass} rounded-2xl px-5 py-4 flex items-center justify-between gap-4 group">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>
+            <span class="text-[10px] uppercase tracking-[0.2em] font-semibold ${st.badge} truncate">${escapeHtml(box.badge)}</span>
+          </div>
+          <h3 class="font-display text-base sm:text-lg font-bold text-white leading-tight truncate">${escapeHtml(box.title)}</h3>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(box.desc)}</p>
         </div>
-        <div class="mt-8">
-          <h3 class="font-display text-2xl font-bold text-white mb-2">${escapeHtml(box.title)}</h3>
-          <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(box.desc)}</p>
-        </div>
+        <span class="shrink-0 w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-xs text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">
+          ${isAnchor ? '↓' : '↗'}
+        </span>
       </a>
     `;
   }).join('');
 
-  const gridColsClass = stats.length === 1 ? 'grid-cols-1'
-                      : stats.length === 2 ? 'grid-cols-2'
-                      : stats.length === 4 ? 'grid-cols-2 sm:grid-cols-2'
-                      : 'grid-cols-2 sm:grid-cols-3';
-
-  const statsItemsHtml = stats.map(s => `
-    <div class="p-3 rounded-2xl bg-white/5 border border-white/5">
-      <div class="font-display text-xl font-bold text-white">${escapeHtml(s.val)}</div>
-      <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(s.lbl)}</div>
+  const statsHtml = stats.map(s => `
+    <div class="flex items-baseline gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+      <span class="font-display text-xs sm:text-sm font-bold text-white">${escapeHtml(s.val)}</span>
+      <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(s.lbl)}</span>
     </div>
   `).join('');
 
-  const linksHtml = links.map(l => `
-    <a href="${escapeHtml(l.url)}" target="_blank" class="hover:text-cyan-300 transition">${escapeHtml(l.label)} ↗</a>
+  const linksHtml = links.filter(l => isSafeUrl(l.url)).map(l => `
+    <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-300 hover:text-white transition whitespace-nowrap">${escapeHtml(l.label)} ↗</a>
   `).join('');
 
-  const snapshotHtml = `
-    <div class="liquid-glass rounded-3xl p-7 md:col-span-6 flex flex-col justify-between min-h-[210px]">
-      <div class="flex items-center justify-between">
-        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Quick Snapshot</span>
-        <span id="hero-location" class="text-xs text-cyan-300">${escapeHtml(currentProfile.location || 'Colombo / Moratuwa, LK')}</span>
+  grid.className = 'space-y-3 w-full';
+  grid.innerHTML = `
+    <div class="grid ${colsClass} gap-3.5 w-full">
+      ${cardsHtml}
+    </div>
+    <div class="glass-pill rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="hero-location" class="text-[11px] text-cyan-300 font-medium mr-1">${escapeHtml(currentProfile.location || 'Colombo / Moratuwa, LK')}</span>
+        ${statsHtml}
       </div>
-      <div class="grid ${gridColsClass} gap-3 my-4 text-center">
-        ${statsItemsHtml}
-      </div>
-      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+      <div class="flex flex-wrap items-center gap-3.5">
         ${linksHtml}
       </div>
     </div>
   `;
 
-  grid.innerHTML = cardsHtml + snapshotHtml;
+  // Smooth jump scroll + guarantee target section animation settles
+  grid.querySelectorAll('[data-jump-target]').forEach(anchor => {
+    anchor.addEventListener('click', (e) => {
+      const targetSel = anchor.dataset.jumpTarget;
+      const targetEl = document.querySelector(targetSel);
+      if (!targetEl) return;
+      e.preventDefault();
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', targetSel);
+      if (typeof window.settleSeqSection === 'function') {
+        setTimeout(() => window.settleSeqSection(targetEl), 550);
+      }
+    });
+  });
+
   renderFloatingSocialDock();
+}
+
+// --- Editor Functions for Avatars (inside Edit Intro modal) ---
+
+function renderAvatarsEditorList() {
+  const container = document.getElementById('avatars-editor-list');
+  if (!container) return;
+
+  const { avatars } = getBentoData();
+  const isAdmin = Boolean(getAdminToken());
+
+  container.innerHTML = Object.keys(AVATAR_META).map(slotKey => {
+    const meta = AVATAR_META[slotKey];
+    const url = avatars[slotKey] || '';
+    const isBusy = uploadingAvatarSlots.has(slotKey);
+    const isCustomHero = slotKey === 'hero' && url && url !== DEFAULT_HERO_AVATAR;
+    const canReset = slotKey === 'hero' ? isCustomHero : Boolean(url);
+    const inputId = `modal-avatar-input-${slotKey}`;
+    const previewHtml = url
+      ? (isVideoUrl(url)
+          ? `<video src="${escapeHtml(url)}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`
+          : `<img src="${escapeHtml(url)}" alt="${escapeHtml(meta.label)}" class="w-full h-full object-contain object-bottom" />`)
+      : `<span class="text-[11px] text-slate-500 font-medium">No media yet</span>`;
+
+    return `
+      <div class="p-3 rounded-2xl bg-slate-900/80 border border-white/15 flex items-center gap-3">
+        <div class="w-16 h-20 rounded-xl bg-black/50 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+          ${previewHtml}
+        </div>
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div>
+            <p class="text-xs font-semibold text-white truncate">${escapeHtml(meta.label)}</p>
+            <p class="text-[10px] text-slate-400 truncate">${escapeHtml(url ? (isVideoUrl(url) ? 'Video loop' : 'Image / GIF') : meta.sub)}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="${inputId}" class="cursor-pointer px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-600/90 hover:bg-rose-500 text-white transition ${!isAdmin ? 'pointer-events-none opacity-50' : ''}">
+              ${isBusy ? 'Uploading...' : (url ? 'Change' : 'Upload')}
+            </label>
+            ${canReset ? `
+              <button type="button" onclick="resetAvatarForSlot('${slotKey}')" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 rounded-full text-[11px] bg-white/10 hover:bg-red-500/25 text-slate-200 hover:text-red-300 transition">
+                Reset
+              </button>
+            ` : ''}
+          </div>
+          <input id="${inputId}" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('${slotKey}', this)" class="hidden" />
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 // --- Editor Functions for Links ---
@@ -424,18 +698,19 @@ function renderPerspectivesEditorList(list) {
         <button type="button" onclick="removePerspectiveBoxField(this)" class="text-xs text-red-400 hover:text-red-300">🗑️ Remove</button>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <input type="text" placeholder="Badge (e.g. Leadership)" value="${escapeHtml(box.badge || '')}" class="p-badge px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="Badge (e.g. 01 • Tech)" value="${escapeHtml(box.badge || '')}" class="p-badge px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
         <select class="p-color px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white text-xs">
-          <option value="blue" ${box.color === 'blue' ? 'selected' : ''}>Blue Theme</option>
+          <option value="rose" ${box.color === 'rose' ? 'selected' : ''}>Rose Theme</option>
+          <option value="cyan" ${box.color === 'cyan' ? 'selected' : ''}>Cyan Theme</option>
           <option value="amber" ${box.color === 'amber' ? 'selected' : ''}>Amber / Gold Theme</option>
+          <option value="blue" ${box.color === 'blue' ? 'selected' : ''}>Blue Theme</option>
           <option value="purple" ${box.color === 'purple' ? 'selected' : ''}>Purple Theme</option>
-          <option value="emerald" ${box.color === 'emerald' ? 'selected' : ''}>Emerald Green Theme</option>
-          <option value="rose" ${box.color === 'rose' ? 'selected' : ''}>Rose Pink Theme</option>
+          <option value="emerald" ${box.color === 'emerald' ? 'selected' : ''}>Emerald Theme</option>
         </select>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <input type="text" placeholder="Box Title" value="${escapeHtml(box.title || '')}" class="p-title px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
-        <input type="text" placeholder="Page Link (e.g. creative.html)" value="${escapeHtml(box.link || '')}" class="p-link px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
+        <input type="text" placeholder="#section-academics or page.html" value="${escapeHtml(box.link || '')}" class="p-link px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required />
       </div>
       <textarea rows="2" placeholder="Short description..." class="p-desc w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs" required>${escapeHtml(box.desc || '')}</textarea>
     </div>
@@ -448,7 +723,7 @@ function addPerspectiveBoxField() {
     badge: 'New Space',
     title: 'New Perspective',
     desc: 'Short description about this area.',
-    link: 'creative.html',
+    link: '#section-academics',
     color: 'emerald'
   });
   renderPerspectivesEditorList(current);
@@ -476,41 +751,78 @@ function collectPerspectivesFromEditor() {
 
 // ================= HOME PROFILE & AVATAR CUSTOMIZER =================
 
+function buildProfilePayload(overrides = {}) {
+  const { boxes, stats, links, avatars } = getBentoData();
+  const mergedBoxes = overrides.boxes || boxes;
+  const mergedStats = overrides.stats || stats;
+  const mergedLinks = overrides.links || links;
+  const mergedAvatars = { ...avatars, ...(overrides.avatars || {}) };
+
+  const locEl = document.getElementById('hero-location');
+  const mailEl = document.getElementById('hero-email');
+  const heroEmail = currentProfile.email || (mailEl?.href || '').replace('mailto:', '') || '';
+
+  return {
+    avatar_url: mergedAvatars.hero || DEFAULT_HERO_AVATAR,
+    cv_url: overrides.cv_url !== undefined ? overrides.cv_url : (currentProfile.cv_url || ''),
+    badge: overrides.badge !== undefined ? overrides.badge : (currentProfile.badge || document.getElementById('hero-badge')?.textContent.trim() || ''),
+    name: overrides.name !== undefined ? overrides.name : (currentProfile.name || document.getElementById('hero-name')?.textContent.trim() || ''),
+    bio: overrides.bio !== undefined ? overrides.bio : (currentProfile.bio || document.getElementById('hero-bio')?.textContent.trim() || ''),
+    location: overrides.location !== undefined ? overrides.location : (currentProfile.location || locEl?.textContent.trim() || 'Colombo / Moratuwa, LK'),
+    stat1_val: mergedStats[0]?.val || '',
+    stat1_lbl: mergedStats[0]?.lbl || '',
+    stat2_val: mergedStats[1]?.val || '',
+    stat2_lbl: mergedStats[1]?.lbl || '',
+    stat3_val: mergedStats[2]?.val || '',
+    stat3_lbl: mergedStats[2]?.lbl || '',
+    academics_desc: mergedBoxes[0]?.desc || '',
+    sports_desc: mergedBoxes[1]?.desc || '',
+    creative_desc: mergedBoxes[2]?.desc || '',
+    email: overrides.email !== undefined ? overrides.email : heroEmail,
+    github: mergedLinks[0]?.url || '',
+    linkedin: mergedLinks[1]?.url || '',
+    perspectives: JSON.stringify({
+      boxes: mergedBoxes,
+      stats: mergedStats,
+      links: mergedLinks,
+      avatars: mergedAvatars
+    })
+  };
+}
+
 async function loadProfileData() {
   try {
     const res = await fetch('/api/profile');
-    if (!res.ok) {
-      renderPerspectivesBento();
-      renderFloatingSocialDock();
-      return;
+    if (res.ok) {
+      const p = await res.json();
+      if (p && Object.keys(p).length > 0) {
+        currentProfile = p;
+      }
     }
-    const p = await res.json();
-    if (!p || Object.keys(p).length === 0) {
-      renderPerspectivesBento();
-      renderFloatingSocialDock();
-      return;
-    }
-    currentProfile = p;
+  } catch {}
 
-    const avatarEl = getHeroAvatarEl();
-    if (p.avatar_url && avatarEl) avatarEl.src = p.avatar_url;
-    if (p.badge && document.getElementById('hero-badge')) document.getElementById('hero-badge').textContent = p.badge;
-    if (p.name && document.getElementById('hero-name')) document.getElementById('hero-name').textContent = p.name;
-    if (p.bio && document.getElementById('hero-bio')) document.getElementById('hero-bio').textContent = p.bio;
-    if (p.email && document.getElementById('hero-email')) document.getElementById('hero-email').href = `mailto:${p.email}`;
-
-    const cvBtn = document.getElementById('hero-cv-btn');
-    if (cvBtn && p.cv_url) {
-      cvBtn.href = p.cv_url;
-      cvBtn.classList.remove('hidden');
-    }
-
-    renderPerspectivesBento();
-    renderFloatingSocialDock();
-  } catch (e) {
-    renderPerspectivesBento();
-    renderFloatingSocialDock();
+  if (currentProfile.badge && document.getElementById('hero-badge')) {
+    document.getElementById('hero-badge').textContent = currentProfile.badge;
   }
+  if (currentProfile.name && document.getElementById('hero-name')) {
+    document.getElementById('hero-name').textContent = currentProfile.name;
+  }
+  if (currentProfile.bio && document.getElementById('hero-bio')) {
+    document.getElementById('hero-bio').textContent = currentProfile.bio;
+  }
+  if (currentProfile.email && document.getElementById('hero-email')) {
+    document.getElementById('hero-email').href = `mailto:${currentProfile.email}`;
+  }
+
+  const cvBtn = document.getElementById('hero-cv-btn');
+  if (cvBtn && currentProfile.cv_url && isSafeUrl(currentProfile.cv_url)) {
+    cvBtn.href = currentProfile.cv_url;
+    cvBtn.classList.remove('hidden');
+  }
+
+  renderAllAvatarSlots();
+  renderPerspectivesBento();
+  renderFloatingSocialDock();
 }
 
 function openProfileEditor() {
@@ -526,6 +838,7 @@ function openProfileEditor() {
   document.getElementById('edit-cv-file').value = '';
   document.getElementById('current-cv-status').textContent = currentProfile.cv_url ? '✓ Current CV uploaded' : 'No CV uploaded yet';
 
+  renderAvatarsEditorList();
   renderStatsEditorList(stats);
   renderPerspectivesEditorList(boxes);
   renderLinksEditorList(links);
@@ -556,40 +869,33 @@ async function uploadImageToR2(file, folder = 'general') {
   return data.url;
 }
 
-async function uploadProfileAvatar(event) {
-  const file = event.target.files[0];
+function handleAvatarFileInput(slotKey, inputEl) {
+  const file = inputEl?.files?.[0];
+  if (inputEl) inputEl.value = '';
   if (!file) return;
-  const avatarImg = getHeroAvatarEl();
+  uploadAvatarForSlot(slotKey, file);
+}
+
+async function uploadAvatarForSlot(slotKey, file) {
+  if (!AVATAR_META[slotKey]) return;
+  const isVideo = file.type.startsWith('video/') || /\.(mp4|webm)$/i.test(file.name || '');
+  const maxBytes = isVideo ? 20 * 1024 * 1024 : 10 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    alert(`File too large. Max allowed is ${isVideo ? '20 MB for videos' : '10 MB for images/GIFs'}.`);
+    return;
+  }
+
+  uploadingAvatarSlots.add(slotKey);
+  renderAllAvatarSlots();
+  renderAvatarsEditorList();
+
   try {
-    if (avatarImg) avatarImg.style.opacity = '0.5';
-    const imageUrl = await uploadImageToR2(file, 'profile');
-    if (avatarImg) avatarImg.src = imageUrl;
+    const folder = slotKey === 'hero' ? 'profile' : 'avatars';
+    const mediaUrl = await uploadImageToR2(file, folder);
 
-    const { boxes, stats, links } = getBentoData();
-    const locEl = document.getElementById('hero-location');
-    const mailEl = document.getElementById('hero-email');
-
-    const updated = {
-      avatar_url: imageUrl,
-      cv_url: currentProfile.cv_url || '',
-      badge: currentProfile.badge || document.getElementById('hero-badge')?.textContent.trim() || '',
-      name: currentProfile.name || document.getElementById('hero-name')?.textContent.trim() || '',
-      bio: currentProfile.bio || document.getElementById('hero-bio')?.textContent.trim() || '',
-      location: currentProfile.location || locEl?.textContent.trim() || '',
-      stat1_val: stats[0]?.val || '',
-      stat1_lbl: stats[0]?.lbl || '',
-      stat2_val: stats[1]?.val || '',
-      stat2_lbl: stats[1]?.lbl || '',
-      stat3_val: stats[2]?.val || '',
-      stat3_lbl: stats[2]?.lbl || '',
-      academics_desc: boxes[0]?.desc || '',
-      sports_desc: boxes[1]?.desc || '',
-      creative_desc: boxes[2]?.desc || '',
-      email: currentProfile.email || (mailEl?.href || '').replace('mailto:', ''),
-      github: links[0]?.url || '',
-      linkedin: links[1]?.url || '',
-      perspectives: currentProfile.perspectives || JSON.stringify({ boxes, stats, links })
-    };
+    const payload = buildProfilePayload({
+      avatars: { [slotKey]: mediaUrl }
+    });
 
     const res = await fetch('/api/profile', {
       method: 'POST',
@@ -597,15 +903,68 @@ async function uploadProfileAvatar(event) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getAdminToken()}`
       },
-      body: JSON.stringify(updated)
+      body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error('Failed to save photo to database');
-    currentProfile = updated;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Failed to save avatar to database');
+
+    currentProfile = payload;
   } catch (err) {
-    alert('Error uploading photo: ' + err.message);
+    alert('Error uploading avatar: ' + err.message);
   } finally {
-    if (avatarImg) avatarImg.style.opacity = '1';
+    uploadingAvatarSlots.delete(slotKey);
+    renderAllAvatarSlots();
+    renderAvatarsEditorList();
+    if (typeof ScrollTrigger !== 'undefined') {
+      setTimeout(() => ScrollTrigger.refresh(), 120);
+    }
   }
+}
+
+async function resetAvatarForSlot(slotKey) {
+  const meta = AVATAR_META[slotKey];
+  if (!meta) return;
+  if (!confirm(`Reset ${meta.label}? Any custom uploaded file will be deleted from Cloudinary.`)) {
+    return;
+  }
+
+  uploadingAvatarSlots.add(slotKey);
+  renderAllAvatarSlots();
+  renderAvatarsEditorList();
+
+  try {
+    const payload = buildProfilePayload({
+      avatars: { [slotKey]: meta.defaultUrl }
+    });
+
+    const res = await fetch('/api/profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getAdminToken()}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Failed to reset avatar');
+
+    currentProfile = payload;
+  } catch (err) {
+    alert('Error resetting avatar: ' + err.message);
+  } finally {
+    uploadingAvatarSlots.delete(slotKey);
+    renderAllAvatarSlots();
+    renderAvatarsEditorList();
+    if (typeof ScrollTrigger !== 'undefined') {
+      setTimeout(() => ScrollTrigger.refresh(), 120);
+    }
+  }
+}
+
+async function uploadProfileAvatar(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  await uploadAvatarForSlot('hero', file);
 }
 
 async function saveProfileChanges(e) {
@@ -621,32 +980,17 @@ async function saveProfileChanges(e) {
       cvUrl = await uploadImageToR2(cvFile, 'cv');
     }
 
-    const updatedBoxes = collectPerspectivesFromEditor();
-    const updatedStats = collectStatsFromEditor();
-    const updatedLinks = collectLinksFromEditor();
-    const avatarEl = getHeroAvatarEl();
-
-    const payload = {
-      avatar_url: currentProfile.avatar_url || avatarEl?.src || '',
+    const payload = buildProfilePayload({
       cv_url: cvUrl,
       badge: document.getElementById('edit-badge').value,
       name: document.getElementById('edit-name').value,
       bio: document.getElementById('edit-bio').value,
-      stat1_val: updatedStats[0]?.val || '',
-      stat1_lbl: updatedStats[0]?.lbl || '',
-      stat2_val: updatedStats[1]?.val || '',
-      stat2_lbl: updatedStats[1]?.lbl || '',
-      stat3_val: updatedStats[2]?.val || '',
-      stat3_lbl: updatedStats[2]?.lbl || '',
-      academics_desc: updatedBoxes[0]?.desc || '',
-      sports_desc: updatedBoxes[1]?.desc || '',
-      creative_desc: updatedBoxes[2]?.desc || '',
       location: document.getElementById('edit-location').value,
       email: document.getElementById('edit-email').value,
-      github: updatedLinks[0]?.url || '',
-      linkedin: updatedLinks[1]?.url || '',
-      perspectives: JSON.stringify({ boxes: updatedBoxes, stats: updatedStats, links: updatedLinks })
-    };
+      boxes: collectPerspectivesFromEditor(),
+      stats: collectStatsFromEditor(),
+      links: collectLinksFromEditor()
+    });
 
     const res = await fetch('/api/profile', {
       method: 'POST',
@@ -676,7 +1020,7 @@ function parseItemImages(imageField) {
     try {
       const arr = JSON.parse(trimmed);
       if (Array.isArray(arr)) return arr.filter(Boolean);
-    } catch (e) {}
+    } catch {}
   }
   return trimmed ? [trimmed] : [];
 }
@@ -756,11 +1100,11 @@ async function reloadAllGrids() {
     return;
   }
   await Promise.all(
-    entries.map(([id, cfg]) => loadPortfolioItems(id, cfg.category, cfg.limit))
+    entries.map(([id, cfg]) => loadPortfolioItems(id, cfg.category, cfg.limit, cfg.options || {}))
   );
 }
 
-async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
+async function loadPortfolioItems(containerId, category = 'all', limit = 50, options = {}) {
   activeContainerId = containerId;
   activeCategoryFilter = category;
   activeLimit = limit;
@@ -768,7 +1112,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   const grid = document.getElementById(containerId);
   if (!grid) return;
 
-  registeredGrids.set(containerId, { category, limit });
+  registeredGrids.set(containerId, { category, limit, options });
 
   const fetchLimit = category === 'all' ? limit : Math.max(limit * 5, 150);
   let items = [];
@@ -784,7 +1128,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
       items = items.filter(i => allowed.includes(String(i.category || '').toLowerCase()));
     }
     items = items.slice(0, limit);
-  } catch (e) {
+  } catch {
     items = [];
   }
 
@@ -794,45 +1138,90 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   loadedItems = Array.from(byId.values());
 
   const isAdmin = Boolean(getAdminToken());
+  const sectionAccent = colorStyles[options.accent] ? options.accent : '';
+
+  const buildViewAllCard = () => {
+    if (!options.viewAllHref) return '';
+    const ctaAccentKey = sectionAccent || 'rose';
+    const ctaStyle = colorStyles[ctaAccentKey] || colorStyles.rose;
+    const label = options.viewAllLabel || 'View All';
+    const sub = options.viewAllSub || 'Explore the full archive';
+
+    return `
+      <a href="${escapeHtml(options.viewAllHref)}" class="view-all-card ${ctaStyle.themeClass} p-6 flex flex-col justify-between group">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] ${ctaStyle.pill} border">Full Page</span>
+          <span class="w-10 h-10 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-white text-sm group-hover:bg-white group-hover:text-slate-950 transition">→</span>
+        </div>
+        <div class="mt-8">
+          <h3 class="font-hero-display text-2xl text-white tracking-wide">${escapeHtml(label)}</h3>
+          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${escapeHtml(sub)}</p>
+        </div>
+      </a>
+    `;
+  };
 
   if (items.length === 0) {
-    grid.innerHTML = `<div class="liquid-glass rounded-3xl p-8 text-center text-slate-400 col-span-full">No entries added here yet.</div>`;
+    const emptyAccentKey = sectionAccent || 'rose';
+    const emptyStyle = colorStyles[emptyAccentKey] || colorStyles.rose;
+    const defaultAddCategory = options.addCategory || (category !== 'all' ? category.split(',')[0].trim() : 'Projects');
+    const emptySpan = options.viewAllHref ? 'sm:col-span-1 xl:col-span-2' : 'col-span-full';
+
+    grid.innerHTML = `
+      <div class="empty-state-card liquid-glass ${emptyStyle.themeClass} rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[220px] ${emptySpan}">
+        <p class="text-sm text-slate-300 font-medium">${escapeHtml(options.emptyLabel || 'No entries added here yet.')}</p>
+        ${isAdmin ? `
+          <button type="button" onclick="openItemEditor(null, '${escapeHtml(defaultAddCategory)}')" class="mt-4 px-4 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+            + Add First Entry
+          </button>
+        ` : `<p class="text-xs text-slate-500 mt-1">New stories will appear here soon.</p>`}
+      </div>
+      ${buildViewAllCard()}
+    `;
+
+    if (typeof window.onPortfolioGridRendered === 'function') {
+      window.onPortfolioGridRendered(containerId, grid);
+    }
     return;
   }
 
-  grid.innerHTML = items.map(item => {
+  const cardsHtml = items.map(item => {
     const images = parseItemImages(item.image_url);
     const coverImg = images[0] || '';
     const extraCount = images.length > 1 ? images.length - 1 : 0;
+    const accentKey = getCategoryAccent(item.category, sectionAccent);
+    const st = colorStyles[accentKey] || colorStyles.rose;
 
     return `
-      <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass rounded-3xl p-6 cursor-pointer flex flex-col justify-between group reveal relative">
+      <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
         ${isAdmin ? `
-          <div onclick="event.stopPropagation()" class="absolute top-4 right-4 z-10 flex items-center gap-1.5">
+          <div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5">
             <button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button>
             <button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button>
           </div>
         ` : ''}
         <div>
           ${coverImg ? `
-            <div class="mb-4 rounded-2xl overflow-hidden h-48 border border-white/10 relative">
+            <div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative">
               <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-              ${extraCount > 0 ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">📷 +${extraCount}</span>` : ''}
+              ${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}
             </div>
           ` : ''}
-          <div class="flex items-center justify-between mb-3">
-            <span class="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-cyan-300">${escapeHtml(item.category)}</span>
-            <span class="text-xs text-slate-400">${escapeHtml(item.date || '')}</span>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
+            <span class="text-[11px] text-slate-400 truncate">${escapeHtml(item.date || '')}</span>
           </div>
-          <h3 class="font-display text-lg font-bold text-white group-hover:text-cyan-300 transition mb-2">${escapeHtml(item.title)}</h3>
-          <p class="text-sm text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(item.summary)}</p>
+          <h3 class="font-display text-base sm:text-lg font-bold text-white ${st.hoverText} transition mb-1.5 line-clamp-2">${escapeHtml(item.title)}</h3>
+          <p class="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(item.summary)}</p>
         </div>
-        <div class="mt-5 text-xs font-medium text-cyan-300 flex items-center gap-1">
+        <div class="mt-4 text-xs font-medium ${st.text} flex items-center gap-1">
           Read story <span class="group-hover:translate-x-1 transition-transform">→</span>
         </div>
       </article>
     `;
   }).join('');
+
+  grid.innerHTML = cardsHtml + buildViewAllCard();
 
   if (typeof window.onPortfolioGridRendered === 'function') {
     window.onPortfolioGridRendered(containerId, grid);
@@ -843,7 +1232,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50) {
   if (postId && !currentPostId) openModal(postId, false);
 }
 
-// Replayable scroll reveal that NEVER hides cards already visible in the viewport
+// Replayable scroll reveal for full-list subpages (never hides already visible cards)
 function bindSubpageGridReveal(gridId) {
   if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
   gsap.registerPlugin(ScrollTrigger);
@@ -922,6 +1311,21 @@ function bindSubpageGridReveal(gridId) {
   });
   grid._revealObserver.observe(grid, { childList: true });
   runReveal();
+}
+
+// Reusable entrance animation for Subpage Split Heroes (used in Step 2)
+function initSubpageHeroAnimation() {
+  if (typeof gsap === 'undefined') return;
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  const titleEl = document.querySelector('.subpage-hero-title');
+  const lineEl = document.querySelector('.subpage-hero-line');
+  const avatarEl = document.querySelector('.subpage-avatar-stage');
+  const filterEl = document.querySelector('.subpage-filters');
+
+  if (titleEl) tl.fromTo(titleEl, { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7 }, 0.05);
+  if (lineEl) tl.fromTo(lineEl, { scaleX: 0 }, { scaleX: 1, duration: 0.65, transformOrigin: 'left center' }, 0.2);
+  if (avatarEl) tl.fromTo(avatarEl, { x: 50, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 0.75 }, 0.12);
+  if (filterEl) tl.fromTo(filterEl, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.3);
 }
 
 function openItemEditor(editId = null, defaultCategory = null) {
@@ -1124,6 +1528,7 @@ window.addEventListener('popstate', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   checkAdminState();
+  renderAllAvatarSlots();
 
   if (window.location.search.includes('admin') && !getAdminToken()) {
     openAdminLogin();

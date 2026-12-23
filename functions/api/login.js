@@ -21,7 +21,7 @@ export async function verifyAdmin(request, env) {
     if (payload.exp < Date.now()) return false;
 
     const enc = new TextEncoder();
-    const secret = env.ADMIN_PASSWORD || 'changeme';
+    if (!env.ADMIN_PASSWORD) return false;
     const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
     const sigBytes = Uint8Array.from(atob(b64Sig), c => c.charCodeAt(0));
     return await crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(payloadStr));

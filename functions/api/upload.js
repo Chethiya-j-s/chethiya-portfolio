@@ -1,5 +1,80 @@
 import { verifyAdmin } from './login.js';
 
+const ALLOWED_EXT_RE = /\.(png|jpe?g|webp|gif|avif|mp4|webm|pdf)$/i;
+const ALLOWED_EXACT_MIMES = new Set(['video/mp4', 'video/webm', 'application/pdf']);
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
+const MAX_OTHER_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function isAllowedMime(mime) {
+  if (!mime) return true; // Fallback when browser omits MIME; extension check still applies
+  return mime.startsWith('image/') && mime !== 'image/svg+xml'
+    ? true
+    : ALLOWED_EXACT_MIMES.has(mime);
+}
+
+export function extractCloudinaryInfo(url) {
+  if (!url || typeof url !== 'string' || !url.includes('res.cloudinary.com')) return null;
+  try {
+    const match = url.match(/\/(image|video|raw)\/upload\/(.+)$/);
+    if (!match) return null;
+
+    const resourceType = match[1];
+    let rest = match[2].split('?')[0].split('#')[0];
+
+    // Strip optional transformation segment(s) before version segment (e.g. f_auto,q_auto/v12345/)
+    const versionIdx = rest.search(/(?:^|\/)v\d+\//);
+    if (versionIdx !== -1) {
+      rest = rest.slice(versionIdx).replace(/^\/?v\d+\//, '');
+    }
+
+    // Raw Cloudinary assets keep their extension inside public_id
+    if (resourceType !== 'raw') {
+      rest = rest.replace(/\.[^/.]+$/, '');
+    }
+
+    const publicId = decodeURIComponent(rest);
+    if (!publicId) return null;
+
+    return { resourceType, publicId };
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteUrlsFromCloudinary(urls, env) {
+  if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+    return;
+  }
+
+  const uniqueUrls = [...new Set((urls || []).filter(Boolean))];
+  for (const url of uniqueUrls) {
+    const info = extractCloudinaryInfo(url);
+    if (!info) continue;
+
+    try {
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const strToSign = `public_id=${info.publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`;
+      const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
+      const signature = Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+
+      const formData = new FormData();
+      formData.append('public_id', info.publicId);
+      formData.append('api_key', env.CLOUDINARY_API_KEY);
+      formData.append('timestamp', timestamp);
+      formData.append('signature', signature);
+
+      await fetch(
+        `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${info.resourceType}/destroy`,
+        { method: 'POST', body: formData }
+      );
+    } catch (err) {
+      console.error('Cloudinary cleanup failed for:', url, err);
+    }
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   if (!(await verifyAdmin(request, env))) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
@@ -8,15 +83,32 @@ export async function onRequestPost({ request, env }) {
   try {
     const formData = await request.formData();
     const file = formData.get('file');
-    if (!file) {
+    if (!file || typeof file === 'string') {
       return Response.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    // Frontend එකෙන් එවන sub-folder එක ගන්නවා (උදා: 'profile', 'certificates', 'sports')
+    const fileName = (file.name || '').toLowerCase();
+    const mime = (file.type || '').toLowerCase();
+    if (!ALLOWED_EXT_RE.test(fileName) || !isAllowedMime(mime)) {
+      return Response.json(
+        { error: 'Unsupported file type. Use PNG, JPG, WebP, GIF, AVIF, MP4, WebM, or PDF.' },
+        { status: 400 }
+      );
+    }
+
+    const isVideo = mime.startsWith('video/') || /\.(mp4|webm)$/i.test(fileName);
+    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES;
+    if (file.size > maxBytes) {
+      return Response.json(
+        { error: `File too large. Max allowed is ${isVideo ? '20 MB' : '10 MB'}.` },
+        { status: 400 }
+      );
+    }
+
     const subFolder = (formData.get('folder') || 'general')
       .toString()
       .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, '');
+      .replace(/[^a-z0-9-_]/g, '') || 'general';
 
     const cloudName = env.CLOUDINARY_CLOUD_NAME;
     const apiKey = env.CLOUDINARY_API_KEY;
@@ -29,8 +121,7 @@ export async function onRequestPost({ request, env }) {
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const folder = `chethiya-portfolio/${subFolder}`;
     const strToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const msgBuffer = new TextEncoder().encode(strToSign);
-    const hashBuffer = await crypto.subtle.digest('SHA-1', msgBuffer);
+    const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
     const signature = Array.from(new Uint8Array(hashBuffer))
       .map(b => b.toString(16).padStart(2, '0'))
       .join('');
@@ -52,7 +143,11 @@ export async function onRequestPost({ request, env }) {
       throw new Error(data.error?.message || 'Cloudinary upload failed');
     }
 
-    return Response.json({ url: data.secure_url });
+    return Response.json({
+      url: data.secure_url,
+      resource_type: data.resource_type,
+      format: data.format
+    });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }

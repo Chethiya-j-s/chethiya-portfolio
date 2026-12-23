@@ -1,4 +1,38 @@
 import { verifyAdmin } from './login.js';
+import { deleteUrlsFromCloudinary } from './upload.js';
+
+// Keep the default Hero cutout safe from accidental auto-deletion
+const PROTECTED_URLS = new Set([
+  'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png'
+]);
+
+function extractProfileMediaUrls(row) {
+  const urls = new Set();
+  if (!row || typeof row !== 'object') return urls;
+
+  const pushUrl = (val) => {
+    const trimmed = typeof val === 'string' ? val.trim() : '';
+    if (trimmed && trimmed.includes('res.cloudinary.com')) {
+      urls.add(trimmed);
+    }
+  };
+
+  pushUrl(row.avatar_url);
+  pushUrl(row.cv_url);
+
+  if (row.perspectives && typeof row.perspectives === 'string') {
+    try {
+      const parsed = JSON.parse(row.perspectives);
+      if (parsed && typeof parsed === 'object' && parsed.avatars && typeof parsed.avatars === 'object') {
+        Object.values(parsed.avatars).forEach(pushUrl);
+      }
+    } catch {
+      // Ignore malformed JSON from legacy rows
+    }
+  }
+
+  return urls;
+}
 
 export async function onRequestGet({ env }) {
   try {
@@ -16,6 +50,12 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const p = await request.json();
+
+    // Snapshot previous media URLs before updating D1
+    const existing = await env.DB.prepare(
+      'SELECT avatar_url, cv_url, perspectives FROM profile WHERE id = 1'
+    ).first();
+
     await env.DB.prepare(`
       INSERT INTO profile (
         id, avatar_url, cv_url, badge, name, bio, location,
@@ -49,7 +89,16 @@ export async function onRequestPost({ request, env }) {
       p.email || '', p.github || '', p.linkedin || '', p.perspectives || ''
     ).run();
 
-    return Response.json({ success: true });
+    // Only delete old Cloudinary files AFTER the D1 write succeeded
+    const oldUrls = extractProfileMediaUrls(existing);
+    const newUrls = extractProfileMediaUrls(p);
+    const urlsToDelete = [...oldUrls].filter(u => !newUrls.has(u) && !PROTECTED_URLS.has(u));
+
+    if (urlsToDelete.length > 0) {
+      await deleteUrlsFromCloudinary(urlsToDelete, env);
+    }
+
+    return Response.json({ success: true, cleaned: urlsToDelete.length });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }

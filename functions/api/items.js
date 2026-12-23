@@ -1,4 +1,5 @@
 import { verifyAdmin } from './login.js';
+import { deleteUrlsFromCloudinary } from './upload.js';
 
 function parseImageUrls(raw) {
   if (!raw) return [];
@@ -7,51 +8,9 @@ function parseImageUrls(raw) {
     try {
       const parsed = JSON.parse(str);
       if (Array.isArray(parsed)) return parsed.filter(Boolean);
-    } catch (e) {}
+    } catch {}
   }
   return str ? [str] : [];
-}
-
-function extractCloudinaryPublicId(url) {
-  if (!url || !url.includes('res.cloudinary.com')) return null;
-  try {
-    const parts = url.split('/upload/');
-    if (parts.length < 2) return null;
-    let path = parts[1].replace(/^v\d+\//, '');
-    path = path.replace(/\.[^/.]+$/, '');
-    return decodeURIComponent(path);
-  } catch (e) {
-    return null;
-  }
-}
-
-async function deleteUrlsFromCloudinary(urls, env) {
-  if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
-    return;
-  }
-
-  for (const url of urls) {
-    const publicId = extractCloudinaryPublicId(url);
-    if (!publicId) continue;
-
-    const timestamp = Math.floor(Date.now() / 1000).toString();
-    const strToSign = `public_id=${publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`;
-    const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
-    const signature = Array.from(new Uint8Array(hashBuffer))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
-
-    const formData = new FormData();
-    formData.append('public_id', publicId);
-    formData.append('api_key', env.CLOUDINARY_API_KEY);
-    formData.append('timestamp', timestamp);
-    formData.append('signature', signature);
-
-    await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/destroy`, {
-      method: 'POST',
-      body: formData
-    });
-  }
 }
 
 export async function onRequestGet({ request, env }) {
@@ -90,8 +49,15 @@ export async function onRequestPost({ request, env }) {
     const { id, category, title, summary, content, image_url, link, date } = body;
 
     if (id) {
-      // Edit කරද්දී අයින් කරපු පරණ photos තියෙනවා නම් Cloudinary එකෙනුත් delete කරනවා
       const existing = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
+
+      await env.DB.prepare(`
+        UPDATE items
+        SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, date = ?
+        WHERE id = ?
+      `).bind(category, title, summary, content, image_url || '', link || '', date || '', id).run();
+
+      // Cleanup removed media only after DB update succeeds
       if (existing && existing.image_url) {
         const oldUrls = parseImageUrls(existing.image_url);
         const newUrls = parseImageUrls(image_url);
@@ -100,12 +66,6 @@ export async function onRequestPost({ request, env }) {
           await deleteUrlsFromCloudinary(removedUrls, env);
         }
       }
-
-      await env.DB.prepare(`
-        UPDATE items 
-        SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, date = ?
-        WHERE id = ?
-      `).bind(category, title, summary, content, image_url || '', link || '', date || '', id).run();
     } else {
       const newId = crypto.randomUUID().slice(0, 8);
       await env.DB.prepare(`
@@ -131,13 +91,13 @@ export async function onRequestDelete({ request, env }) {
 
   try {
     const item = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
+    await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run();
 
     if (item && item.image_url) {
       const urls = parseImageUrls(item.image_url);
       await deleteUrlsFromCloudinary(urls, env);
     }
 
-    await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run();
     return Response.json({ success: true });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });

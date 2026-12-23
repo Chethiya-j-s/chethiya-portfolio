@@ -22,7 +22,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body class="home-page min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
@@ -36,8 +36,8 @@
       <div class="flex items-center gap-4 sm:gap-6 text-slate-300 font-medium">
         <a href="index.html" class="text-white">Home</a>
         <a href="academics.html" class="hover:text-rose-400 transition">Academics</a>
-        <a href="sports.html" class="hover:text-rose-400 transition">Sports</a>
-        <a href="creative.html" class="hover:text-rose-400 transition">Creative</a>
+        <a href="sports.html" class="hover:text-cyan-400 transition">Sports</a>
+        <a href="creative.html" class="hover:text-amber-300 transition">Creative</a>
       </div>
     </div>
   </nav>
@@ -66,12 +66,25 @@
     </h1>
 
     <div id="hero-portrait-wrap" class="relative z-10 h-[68vh] sm:h-[75vh] flex items-end justify-center pointer-events-none select-none mt-24 sm:mt-28">
-      <img
-        id="hero-portrait"
-        src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
-        alt="Chethiya Senarathna"
-        class="hero-portrait-img h-full w-auto object-contain object-bottom"
-      />
+      <div id="hero-avatar-media" class="h-full w-auto flex items-end justify-center">
+        <img
+          id="hero-portrait"
+          src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
+          alt="Chethiya Senarathna"
+          class="hero-portrait-img avatar-media-img h-full w-auto object-contain object-bottom"
+        />
+      </div>
+    </div>
+
+    <!-- On-page Hero Avatar Admin Bar (sits above bottom fade gradient so it stays clickable) -->
+    <div id="hero-avatar-admin-bar" class="admin-flex hidden absolute bottom-32 left-1/2 -translate-x-1/2 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/90 backdrop-blur-md border border-white/20 shadow-xl">
+      <label for="hero-avatar-quick-input" class="cursor-pointer px-3 py-1 rounded-full text-[11px] font-semibold bg-rose-600/90 hover:bg-rose-500 text-white transition whitespace-nowrap">
+        Change Hero Photo / Video
+      </label>
+      <button type="button" id="hero-avatar-reset-btn" onclick="resetAvatarForSlot('hero')" class="hidden px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 hover:bg-red-500/25 text-slate-200 hover:text-red-300 transition">
+        Reset
+      </button>
+      <input id="hero-avatar-quick-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" onchange="handleAvatarFileInput('hero', this)" class="hidden" />
     </div>
 
     <!-- LEFT HUD PANEL -->
@@ -129,17 +142,9 @@
     </div>
   </section>
 
-  <!-- Subtle Fixed Side Half-Portrait (Bottom-Right Corner) -->
-  <img
-    id="explore-side-portrait"
-    src="https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png"
-    alt=""
-    aria-hidden="true"
-  />
-
-  <!-- ================= STAGE 2: FULL-SCREEN EDGE-TO-EDGE CONTENT ================= -->
-  <div id="content-stage" class="iris-section min-h-screen relative w-full overflow-hidden">
-    <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 py-24 pb-[34vh] space-y-24">
+  <!-- ================= STAGE 2: COMPACT EXPLORE + ZIGZAG CHAPTERS ================= -->
+  <div id="content-stage" class="iris-section min-h-screen relative w-full">
+    <main class="relative z-20 w-full px-6 sm:px-10 lg:px-14 xl:px-20 py-16 lg:py-24 pb-[28vh] space-y-24 lg:space-y-32">
 
       <section class="md:hidden editorial-panel rounded-2xl p-6 border-l-2 border-l-rose-500 scroll-fade">
         <p class="italic text-rose-300 text-sm">Hi, I'm</p>
@@ -149,65 +154,95 @@
         </p>
       </section>
 
+      <!-- COMPACT EXPLORE JUMP STRIP -->
       <section id="explore" class="scroll-fade">
-        <div class="flex items-end justify-between mb-8 border-b border-white/10 pb-4">
-          <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">EXPLORE</h2>
-          <span class="text-xs text-slate-400 uppercase tracking-widest">Selected Disciplines</span>
+        <div class="flex items-end justify-between mb-4 border-b border-white/10 pb-3">
+          <h2 class="font-hero-display text-2xl sm:text-3xl text-white tracking-wide">EXPLORE</h2>
+          <span class="text-[10px] text-slate-400 uppercase tracking-[0.22em]">Jump to Section</span>
         </div>
 
-        <div id="perspectives-bento-grid" class="grid grid-cols-1 md:grid-cols-12 gap-5 w-full"></div>
+        <div id="perspectives-bento-grid" class="space-y-3 w-full"></div>
       </section>
 
-      <!-- 1. ACADEMICS PREVIEW SECTION -->
-      <section id="section-academics" class="seq-section" data-seq-order="1">
-        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 mb-8 pb-4">
+      <!-- 1. ACADEMICS & PROJECTS (Content Left / Sticky Avatar Right) -->
+      <section id="section-academics" class="seq-section zigzag-section theme-rose scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start" data-dir="left">
+        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 pb-4 lg:col-span-8 lg:col-start-1">
           <div class="seq-title-block">
             <p class="text-[11px] uppercase tracking-[0.24em] text-rose-400 mb-1">01 • Engineering &amp; Tech</p>
             <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">ACADEMICS &amp; PROJECTS</h2>
           </div>
-          <div class="seq-action-block flex items-center gap-3">
+          <div class="seq-action-block flex items-center gap-2.5">
             <button onclick="openItemEditor(null, 'Projects')" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500 transition">+ Add New Item</button>
             <a href="academics.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-rose-600/90 border border-white/15 text-xs font-semibold text-white transition">See More →</a>
           </div>
-          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-white/10 origin-left"></span>
+          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-rose-500/30 origin-left"></span>
         </div>
-        <div id="preview-academics-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full"></div>
+
+        <div class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:self-stretch">
+          <div class="lg:sticky lg:top-24">
+            <div class="seq-avatar-inner">
+              <div data-avatar-slot="academics"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="preview-academics-grid" class="lg:col-span-8 lg:col-start-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full"></div>
       </section>
 
-      <!-- 2. SPORTS PREVIEW SECTION -->
-      <section id="section-sports" class="seq-section" data-seq-order="2">
-        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 mb-8 pb-4">
+      <!-- 2. SPORTS & VOLLEYBALL (Sticky Avatar Left / Content Right) -->
+      <section id="section-sports" class="seq-section zigzag-section theme-cyan scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start" data-dir="right">
+        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 pb-4 lg:col-span-8 lg:col-start-5">
           <div class="seq-title-block">
             <p class="text-[11px] uppercase tracking-[0.24em] text-cyan-400 mb-1">02 • Athletics</p>
             <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">SPORTS &amp; VOLLEYBALL</h2>
           </div>
-          <div class="seq-action-block flex items-center gap-3">
-            <a href="sports.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-rose-600/90 border border-white/15 text-xs font-semibold text-white transition">See More →</a>
+          <div class="seq-action-block flex items-center gap-2.5">
+            <button onclick="openItemEditor(null, 'Sports')" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition">+ Add New Item</button>
+            <a href="sports.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-cyan-500/90 hover:text-slate-950 border border-white/15 text-xs font-semibold text-white transition">See More →</a>
           </div>
-          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-white/10 origin-left"></span>
+          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-cyan-400/30 origin-right"></span>
         </div>
-        <div id="preview-sports-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full"></div>
+
+        <div class="lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:self-stretch">
+          <div class="lg:sticky lg:top-24">
+            <div class="seq-avatar-inner">
+              <div data-avatar-slot="sports"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="preview-sports-grid" class="lg:col-span-8 lg:col-start-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full"></div>
       </section>
 
-      <!-- 3. CREATIVE PREVIEW SECTION -->
-      <section id="section-creative" class="seq-section" data-seq-order="3">
-        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 mb-8 pb-4">
+      <!-- 3. CREATIVE & VOLUNTEERING (Content Left / Sticky Avatar Right) -->
+      <section id="section-creative" class="seq-section zigzag-section theme-amber scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start" data-dir="left">
+        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 pb-4 lg:col-span-8 lg:col-start-1">
           <div class="seq-title-block">
             <p class="text-[11px] uppercase tracking-[0.24em] text-amber-300 mb-1">03 • Arts &amp; Community</p>
             <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">CREATIVE &amp; VOLUNTEERING</h2>
           </div>
-          <div class="seq-action-block flex items-center gap-3">
-            <a href="creative.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-rose-600/90 border border-white/15 text-xs font-semibold text-white transition">See More →</a>
+          <div class="seq-action-block flex items-center gap-2.5">
+            <button onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">+ Add New Item</button>
+            <a href="creative.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-amber-400/90 hover:text-slate-950 border border-white/15 text-xs font-semibold text-white transition">See More →</a>
           </div>
-          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-white/10 origin-left"></span>
+          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-amber-400/30 origin-left"></span>
         </div>
-        <div id="preview-creative-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full"></div>
+
+        <div class="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:self-stretch">
+          <div class="lg:sticky lg:top-24">
+            <div class="seq-avatar-inner">
+              <div data-avatar-slot="creative"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="preview-creative-grid" class="lg:col-span-8 lg:col-start-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full"></div>
       </section>
 
     </main>
   </div>
 
-  <!-- Version 1 Floating Social / Profile Links Dock (synced dynamically from DB links) -->
+  <!-- Floating Social / Profile Links Dock (synced dynamically from DB links) -->
   <div id="v1-social-dock" class="v1-dock fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full flex items-center gap-2 sm:gap-3">
     <a id="dock-github" href="https://github.com/Chethiya-j-s" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap">GitHub</a>
     <a id="dock-linkedin" href="https://linkedin.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap">LinkedIn</a>
@@ -253,7 +288,7 @@
     </div>
   </div>
 
-  <!-- 3. Profile Editor Modal -->
+  <!-- 3. Profile Editor Modal (includes Central Avatars Manager) -->
   <div id="profile-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-pill rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 border border-white/20">
       <div class="flex justify-between items-center mb-6 pb-3 border-b border-white/10">
@@ -261,6 +296,13 @@
         <button onclick="closeProfileEditor()" class="w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
       </div>
       <form onsubmit="saveProfileChanges(event)" class="space-y-4 text-sm">
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Avatars &amp; Visuals</label>
+            <span class="text-[10px] text-slate-400">PNG / GIF / MP4 / WebM • Auto-syncs to subpages</span>
+          </div>
+          <div id="avatars-editor-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><label class="text-xs text-slate-400 block mb-1">Top Status Badge</label><input type="text" id="edit-badge" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
           <div><label class="text-xs text-slate-400 block mb-1">Display Name</label><input type="text" id="edit-name" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
@@ -271,7 +313,7 @@
           <div id="stats-editor-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
         <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Perspectives Bento Boxes</label><button type="button" onclick="addPerspectiveBoxField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add New Box</button></div>
+          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Explore Jump Strip Boxes</label><button type="button" onclick="addPerspectiveBoxField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add New Box</button></div>
           <div id="perspectives-editor-list" class="space-y-3"></div>
         </div>
         <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
@@ -284,7 +326,7 @@
           <div><label class="text-xs text-slate-400 block mb-1">Contact Email</label><input type="email" id="edit-email" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-white text-xs" /></div>
         </div>
         <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Social & Profile Links</label><button type="button" onclick="addLinkField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add Link</button></div>
+          <div class="flex items-center justify-between"><label class="text-xs font-semibold text-rose-300 uppercase tracking-wider">Social &amp; Profile Links</label><button type="button" onclick="addLinkField()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">+ Add Link</button></div>
           <div id="links-editor-list" class="space-y-2"></div>
         </div>
         <button type="submit" id="save-profile-btn" class="w-full py-3 rounded-2xl bg-rose-600 text-white font-semibold hover:bg-rose-500 transition">Save All Changes</button>
@@ -305,10 +347,10 @@
           <div>
             <label class="text-xs text-slate-400 block mb-1">Category</label>
             <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white">
-              <option value="Projects">Academics & Projects</option>
-              <option value="Certificates">Certificates & Awards</option>
-              <option value="Sports">Sports & Volleyball</option>
-              <option value="Creative">Music, Drama & Volunteering</option>
+              <option value="Projects">Academics &amp; Projects</option>
+              <option value="Certificates">Certificates &amp; Awards</option>
+              <option value="Sports">Sports &amp; Volleyball</option>
+              <option value="Creative">Music, Drama &amp; Volunteering</option>
               <option value="Blog">Blog / Article</option>
             </select>
           </div>
@@ -332,44 +374,37 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=4"></script>
+  <script src="js/main.js?v=5"></script>
 
   <script>
-    // Sync bottom #v1-social-dock with saved DB links from Profile Editor
-    function syncV1Dock() {
-      const dock = document.getElementById('v1-social-dock');
-      if (!dock || typeof getBentoData !== 'function') return;
-      const { links } = getBentoData();
-      if (!Array.isArray(links) || links.length === 0) return;
-
-      const frag = document.createDocumentFragment();
-      links.forEach((l) => {
-        if (!l || !l.label || !l.url) return;
-        if (!/^(https?:\/\/|mailto:)/i.test(l.url.trim())) return;
-        const a = document.createElement('a');
-        a.href = l.url.trim();
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.className = 'px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap';
-        a.textContent = l.label.trim();
-        frag.appendChild(a);
-      });
-      if (frag.childNodes.length > 0) {
-        dock.innerHTML = '';
-        dock.appendChild(frag);
-      }
-    }
-
-    const _origRenderDock = window.renderFloatingSocialDock;
-    window.renderFloatingSocialDock = function () {
-      if (typeof _origRenderDock === 'function') _origRenderDock();
-      syncV1Dock();
-    };
-
     loadProfileData();
-    loadPortfolioItems('preview-academics-grid', 'Projects,Certificates', 3);
-    loadPortfolioItems('preview-sports-grid', 'Sports', 3);
-    loadPortfolioItems('preview-creative-grid', 'Creative', 3);
+
+    loadPortfolioItems('preview-academics-grid', 'Projects,Certificates', 5, {
+      accent: 'rose',
+      addCategory: 'Projects',
+      viewAllHref: 'academics.html',
+      viewAllLabel: 'View All Projects',
+      viewAllSub: 'Projects, certificates & coursework milestones',
+      emptyLabel: 'No academic entries added yet.'
+    });
+
+    loadPortfolioItems('preview-sports-grid', 'Sports', 5, {
+      accent: 'cyan',
+      addCategory: 'Sports',
+      viewAllHref: 'sports.html',
+      viewAllLabel: 'View All Sports',
+      viewAllSub: 'Indoor & beach volleyball matches and highlights',
+      emptyLabel: 'No sports highlights added yet.'
+    });
+
+    loadPortfolioItems('preview-creative-grid', 'Creative', 5, {
+      accent: 'amber',
+      addCategory: 'Creative',
+      viewAllHref: 'creative.html',
+      viewAllLabel: 'View All Creative',
+      viewAllSub: 'Vocal covers, live audio, drama & volunteering',
+      emptyLabel: 'No creative entries added yet.'
+    });
 
     gsap.registerPlugin(ScrollTrigger);
 
@@ -428,21 +463,6 @@
           scrub: true
         }
       });
-
-      gsap.fromTo('#explore-side-portrait',
-        { opacity: 0, x: 70 },
-        {
-          opacity: 0.48,
-          x: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#hero-stage',
-            start: 'bottom 40%',
-            end: 'bottom top',
-            scrub: 0.8
-          }
-        }
-      );
     }
 
     const introTl = gsap.timeline({
@@ -470,11 +490,11 @@
       .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
 
-    // Replayable Fade + Lift for Explore / Mobile Intro
+    // Compact Explore & mobile intro fade
     document.querySelectorAll('.scroll-fade').forEach((section) => {
       gsap.fromTo(
         section,
-        { y: 26, opacity: 0 },
+        { y: 24, opacity: 0 },
         {
           y: 0,
           opacity: 1,
@@ -483,23 +503,31 @@
           clearProps: 'transform',
           scrollTrigger: {
             trigger: section,
-            start: 'top 82%',
+            start: 'top 84%',
             toggleActions: 'restart none none reset'
           }
         }
       );
     });
 
-    // --- Scroll Choreography Timing (higher start + slower glide) ---
-    const TITLE_START = 'top 75%';      // Starts when section comes comfortably into view
-    const TITLE_END = 'top 42%';        // Long scroll distance so the title slides in slowly
-    const CARD_START_RATIO = 0.44;      // Cards start just as the title settles into place
+    // --- Zigzag Scroll Choreography Timing ---
+    const TITLE_START = 'top 76%';
+    const TITLE_END = 'top 44%';
+    const CARD_START_RATIO = 0.50;
     const CARD_START = `top ${Math.round(CARD_START_RATIO * 100)}%`;
-    const CARD_RESET = 'top 80%';       // Reset only when scrolled well back up (no flicker)
+    const CARD_RESET = 'top 84%';
+
+    function getGridAnimatedCards(grid) {
+      return Array.from(grid.children).filter(el =>
+        el.tagName === 'ARTICLE' ||
+        el.classList.contains('view-all-card') ||
+        el.classList.contains('empty-state-card')
+      );
+    }
 
     function animateSectionCards(grid, section) {
       if (!grid) return;
-      const cards = Array.from(grid.children).filter((el) => el.tagName === 'ARTICLE');
+      const cards = getGridAnimatedCards(grid);
       if (!cards.length) return;
 
       if (grid._cardTrigger) grid._cardTrigger.kill();
@@ -509,7 +537,7 @@
 
       const hideCards = () => {
         gsap.killTweensOf(cards);
-        gsap.set(cards, { transition: 'none', y: 44, opacity: 0, scale: 0.95 });
+        gsap.set(cards, { transition: 'none', y: 40, opacity: 0, scale: 0.96 });
         isShown = false;
       };
 
@@ -520,19 +548,21 @@
         gsap.set(cards, { transition: 'none' });
         gsap.fromTo(
           cards,
-          { y: 44, opacity: 0, scale: 0.95 },
+          { y: 40, opacity: 0, scale: 0.96 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            duration: 0.75,
-            stagger: 0.14,
+            duration: 0.68,
+            stagger: 0.1,
             ease: 'power3.out',
             overwrite: true,
             clearProps: 'transform,transition'
           }
         );
       };
+
+      grid._forceShowCards = playIn;
 
       if (section.getBoundingClientRect().top <= window.innerHeight * CARD_START_RATIO) {
         isShown = true;
@@ -541,7 +571,6 @@
         hideCards();
       }
 
-      // Play staggered card entrance once the title is nearly locked in
       grid._cardTrigger = ScrollTrigger.create({
         trigger: section,
         start: CARD_START,
@@ -549,7 +578,6 @@
         onEnterBack: playIn
       });
 
-      // Reset cards only after scrolling back above the section
       grid._resetTrigger = ScrollTrigger.create({
         trigger: section,
         start: CARD_RESET,
@@ -557,26 +585,37 @@
       });
     }
 
+    // Ensures Explore jump clicks settle target title, avatar & cards cleanly
+    window.settleSeqSection = function (section) {
+      if (!section) return;
+      const grid = section.querySelector('[id^="preview-"]');
+      if (grid && typeof grid._forceShowCards === 'function') {
+        grid._forceShowCards();
+      }
+      ScrollTrigger.refresh();
+    };
+
     document.querySelectorAll('.seq-section').forEach((section) => {
+      const dir = section.dataset.dir === 'right' ? 1 : -1; // -1 = left content, +1 = right content
       const titleBlock = section.querySelector('.seq-title-block');
       const actionBlock = section.querySelector('.seq-action-block');
       const line = section.querySelector('.seq-line');
+      const avatarInner = section.querySelector('.seq-avatar-inner');
       const grid = section.querySelector('[id^="preview-"]');
 
-      // 1. Slow scroll-scrubbed title glide from left, button from right, line draw
       const headerTl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
           start: TITLE_START,
           end: TITLE_END,
-          scrub: 1.4
+          scrub: 1.3
         }
       });
 
       if (titleBlock) {
         headerTl.fromTo(
           titleBlock,
-          { x: -110, opacity: 0 },
+          { x: 95 * dir, opacity: 0 },
           { x: 0, opacity: 1, duration: 1, ease: 'none' },
           0
         );
@@ -585,9 +624,9 @@
       if (actionBlock) {
         headerTl.fromTo(
           actionBlock,
-          { x: 55, opacity: 0 },
+          { x: -45 * dir, opacity: 0 },
           { x: 0, opacity: 1, duration: 0.85, ease: 'none' },
-          0.15
+          0.12
         );
       }
 
@@ -596,7 +635,16 @@
           line,
           { scaleX: 0 },
           { scaleX: 1, duration: 0.9, ease: 'none' },
-          0.1
+          0.08
+        );
+      }
+
+      if (avatarInner) {
+        headerTl.fromTo(
+          avatarInner,
+          { x: -55 * dir, opacity: 0, scale: 0.96 },
+          { x: 0, opacity: 1, scale: 1, duration: 1, ease: 'none' },
+          0.04
         );
       }
 
@@ -610,7 +658,6 @@
       animateSectionCards(grid, section);
     });
 
-    // Recalculate trigger offsets after web fonts & images settle
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => ScrollTrigger.refresh());
     }
