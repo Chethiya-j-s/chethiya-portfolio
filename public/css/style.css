@@ -314,7 +314,7 @@ body {
     rgba(0, 0, 0, 0.45) 82%,
     transparent 100%
   );
-  animation: avatarIdleFloat 6.5s ease-in-out infinite;
+  animation: none;
 }
 
 .avatar-slot-media-wrap .avatar-media-video {
@@ -491,15 +491,5 @@ body.admin-active .admin-block:not(.hidden) {
   .avatar-placeholder-ring,
   .blob {
     animation: none !important;
-  }
-}
-
-@media (min-width: 1024px) {
-  .subpage-avatar-stage {
-    position: sticky;
-    top: 120px;
-    align-self: flex-start;
-    margin-left: auto;
-    z-index: 10;
   }
 }
