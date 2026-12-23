@@ -4,6 +4,7 @@ let currentProfile = {};
 let activeContainerId = 'highlights-grid';
 let activeCategoryFilter = 'all';
 let activeLimit = 6;
+let activeItemDateMode = 'exact';
 const registeredGrids = new Map();
 const uploadingAvatarSlots = new Set();
 
@@ -124,6 +125,128 @@ function getCategoryAccent(category = '', fallbackAccent = '') {
   if (key.includes('creative')) return 'amber';
   if (key.includes('blog')) return 'purple';
   return 'rose';
+}
+
+// --- Date Picker, Formatting & Sorting Helpers ---
+function detectDateModeFromValue(val = '') {
+  const raw = String(val || '').trim();
+  if (/^\d{4}$/.test(raw)) return 'year';
+  if (/^\d{4}-\d{2}$/.test(raw)) return 'month';
+  if (/^\d{4}-\d{2}-01$/.test(raw)) return 'month';
+  return 'exact';
+}
+
+function setItemDateMode(mode, presetValue = '') {
+  activeItemDateMode = ['exact', 'month', 'year'].includes(mode) ? mode : 'exact';
+
+  const exactEl = document.getElementById('item-date-exact');
+  const monthEl = document.getElementById('item-date-month');
+  const yearEl = document.getElementById('item-date-year');
+  const hiddenEl = document.getElementById('item-date');
+
+  const modes = {
+    exact: document.getElementById('date-mode-exact'),
+    month: document.getElementById('date-mode-month'),
+    year: document.getElementById('date-mode-year')
+  };
+
+  Object.entries(modes).forEach(([key, btn]) => {
+    if (!btn) return;
+    const active = key === activeItemDateMode;
+    btn.className = active
+      ? 'py-1.5 rounded-lg bg-rose-600 text-white font-semibold transition'
+      : 'py-1.5 rounded-lg text-slate-300 hover:text-white transition';
+  });
+
+  exactEl?.classList.toggle('hidden', activeItemDateMode !== 'exact');
+  monthEl?.classList.toggle('hidden', activeItemDateMode !== 'month');
+  yearEl?.classList.toggle('hidden', activeItemDateMode !== 'year');
+
+  const raw = String(presetValue || hiddenEl?.value || '').trim();
+  if (activeItemDateMode === 'exact' && exactEl) {
+    exactEl.value = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
+  } else if (activeItemDateMode === 'month' && monthEl) {
+    const m = raw.match(/^(\d{4}-\d{2})/);
+    monthEl.value = m ? m[1] : '';
+  } else if (activeItemDateMode === 'year' && yearEl) {
+    const y = raw.match(/^(\d{4})/);
+    yearEl.value = y ? y[1] : '';
+  }
+
+  syncItemDateFromPicker();
+}
+
+function syncItemDateFromPicker() {
+  const exactEl = document.getElementById('item-date-exact');
+  const monthEl = document.getElementById('item-date-month');
+  const yearEl = document.getElementById('item-date-year');
+  const hiddenEl = document.getElementById('item-date');
+  if (!hiddenEl) return;
+
+  if (activeItemDateMode === 'exact') {
+    hiddenEl.value = (exactEl?.value || '').trim();
+  } else if (activeItemDateMode === 'month') {
+    const ym = (monthEl?.value || '').trim();
+    hiddenEl.value = ym ? `${ym}-01` : '';
+  } else {
+    const yr = (yearEl?.value || '').trim();
+    hiddenEl.value = /^\d{4}$/.test(yr) ? `${yr}-01-01` : '';
+  }
+}
+
+function formatEntryDateLabel(dateStr = '') {
+  const raw = String(dateStr || '').trim();
+  if (!raw) return '';
+  if (/^\d{4}$/.test(raw)) return raw;
+  if (/^\d{4}-\d{2}-01$/.test(raw)) {
+    const [y, m] = raw.split('-');
+    const d = new Date(Date.UTC(Number(y), Number(m) - 1, 1));
+    return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const d = new Date(`${raw}T00:00:00Z`);
+    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  return raw;
+}
+
+function parseEntryDateValue(dateStr = '') {
+  const raw = String(dateStr || '').trim();
+  if (!raw) return null;
+
+  const nativeTs = Date.parse(raw);
+  if (!Number.isNaN(nativeTs)) return nativeTs;
+
+  const dmy = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dmy) {
+    const ts = Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+    if (!Number.isNaN(ts)) return ts;
+  }
+
+  const yr = raw.match(/^(19|20)\d{2}$/);
+  if (yr) return Date.UTC(Number(yr[0]), 0, 1);
+
+  return null;
+}
+
+function sortItemsByEntryDate(items = [], direction = 'desc') {
+  const dir = direction === 'asc' ? 1 : -1;
+  return [...items].sort((a, b) => {
+    const ta = parseEntryDateValue(a.date);
+    const tb = parseEntryDateValue(b.date);
+
+    if (ta !== null && tb !== null && ta !== tb) {
+      return (ta - tb) * dir;
+    }
+    if (ta !== null && tb === null) return -1;
+    if (ta === null && tb !== null) return 1;
+
+    const ca = Date.parse(a.created_at || '') || 0;
+    const cb = Date.parse(b.created_at || '') || 0;
+    if (ca !== cb) return (ca - cb) * dir;
+
+    return String(b.id || '').localeCompare(String(a.id || ''));
+  });
 }
 
 function getAdminToken() {
@@ -1162,6 +1285,8 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
       const allowed = category.toLowerCase().split(',').map(c => c.trim());
       items = items.filter(i => allowed.includes(String(i.category || '').toLowerCase()));
     }
+    const sortDir = options.sortOrder === 'asc' ? 'asc' : 'desc';
+    items = sortItemsByEntryDate(items, sortDir);
     items = items.slice(0, limit);
   } catch { items = []; }
 
@@ -1209,6 +1334,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
     const coverImg = images[0] || '';
     const extraCount = images.length > 1 ? images.length - 1 : 0;
     const st = colorStyles[getCategoryAccent(item.category, sectionAccent)] || colorStyles.rose;
+    const dateLabel = formatEntryDateLabel(item.date);
     return `
       <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
         ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
@@ -1216,7 +1342,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
           ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
-            <span class="text-[11px] text-slate-400 truncate">${escapeHtml(item.date || '')}</span>
+            <span class="text-[11px] text-slate-400 truncate">${escapeHtml(dateLabel)}</span>
           </div>
           <h3 class="font-display text-base sm:text-lg font-bold text-white ${st.hoverText} transition mb-1.5 line-clamp-2">${escapeHtml(item.title)}</h3>
           <p class="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(item.summary)}</p>
@@ -1298,6 +1424,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-id').value = item.id;
     document.getElementById('item-category').value = item.category;
     document.getElementById('item-date').value = item.date || '';
+    setItemDateMode(detectDateModeFromValue(item.date || ''), item.date || '');
     document.getElementById('item-title').value = item.title;
     document.getElementById('item-summary').value = item.summary;
     document.getElementById('item-content').value = item.content || '';
@@ -1309,6 +1436,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-id').value = '';
     if (defaultCategory) document.getElementById('item-category').value = defaultCategory;
     document.getElementById('item-date').value = '';
+    setItemDateMode('exact', '');
     document.getElementById('item-title').value = '';
     document.getElementById('item-summary').value = '';
     document.getElementById('item-content').value = '';
@@ -1330,6 +1458,8 @@ function closeItemEditor() {
 
 async function savePortfolioItem(e) {
   e.preventDefault();
+  syncItemDateFromPicker();
+
   const btn = document.getElementById('save-item-btn');
   btn.disabled = true;
   btn.textContent = 'Publishing...';
@@ -1398,7 +1528,7 @@ function openModal(id, updateUrl = true) {
   currentPostId = item.id;
   document.getElementById('modal-category').textContent = item.category;
   document.getElementById('modal-title').textContent = item.title;
-  document.getElementById('modal-date').textContent = item.date || '';
+  document.getElementById('modal-date').textContent = formatEntryDateLabel(item.date || '');
   document.getElementById('modal-body').textContent = item.content || item.summary;
   document.getElementById('open-full-page-btn').href = `post.html?id=${item.id}`;
 
