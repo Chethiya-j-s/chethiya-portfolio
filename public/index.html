@@ -114,22 +114,9 @@
       </div>
 
       <!-- 2. LEFT HUD PANEL (Stats / Island Rank + What I Do — SECOND on mobile/narrow lap, left bottom on full desktop) -->
-      <div id="hero-left-hud" class="relative lg:absolute lg:left-10 xl:left-28 lg:bottom-16 xl:bottom-20 z-20 space-y-3.5 w-full lg:w-[440px] xl:w-[500px]">
+      <div id="hero-left-hud" class="relative lg:absolute lg:left-10 xl:left-28 lg:bottom-16 xl:bottom-20 z-20 space-y-3.5 w-full lg:w-[360px] xl:w-[440px]">
         <div class="editorial-panel hud-idle-left hud-idle-glow rounded-2xl p-4 sm:p-5">
-          <div id="hero-stats-grid" class="grid grid-cols-[1fr_0.85fr_1.3fr] gap-3 text-left">
-            <div>
-              <div class="font-display text-xl sm:text-2xl font-bold text-white stat-counter" data-target="4.00" data-decimals="2">0.00</div>
-              <div class="text-[10px] text-slate-400 whitespace-nowrap">Sem 1 GPA</div>
-            </div>
-            <div>
-              <div class="font-display text-xl sm:text-2xl font-bold text-white stat-counter" data-target="24" data-decimals="0">0</div>
-              <div class="text-[10px] text-slate-400 whitespace-nowrap">Island Rank</div>
-            </div>
-            <div>
-              <div class="font-display text-xl sm:text-2xl font-bold text-white whitespace-nowrap">UoM '<span class="stat-counter" data-target="25" data-decimals="0">0</span></div>
-              <div class="text-[10px] text-slate-400 whitespace-nowrap">ENTC</div>
-            </div>
-          </div>
+          <div id="hero-stats-grid" class="grid grid-cols-3 gap-x-4 gap-y-3 text-left items-start"></div>
         </div>
 
         <div class="editorial-panel hud-idle-left rounded-2xl p-4 sm:p-5">
@@ -384,66 +371,6 @@
   <script>
     gsap.registerPlugin(ScrollTrigger);
 
-    function renderHeroStatsFromBento() {
-      const grid = document.getElementById('hero-stats-grid');
-      if (!grid || typeof getBentoData !== 'function') return;
-
-      const { stats } = getBentoData();
-      if (!Array.isArray(stats) || stats.length === 0) return;
-
-      const visibleStats = stats.slice(0, 3);
-      grid.className = `grid gap-3 text-left ${
-        visibleStats.length === 1
-          ? 'grid-cols-1'
-          : visibleStats.length === 2
-            ? 'grid-cols-2'
-            : 'grid-cols-[1fr_0.85fr_1.3fr]'
-      }`;
-
-      grid.innerHTML = visibleStats.map((s) => {
-        const rawVal = String(s.val ?? '').trim();
-        const rawLbl = String(s.lbl ?? '').trim();
-        const isPureNum = /^\d+(\.\d+)?$/.test(rawVal);
-        const decimals = rawVal.includes('.') ? rawVal.split('.')[1].length : 0;
-
-        if (rawLbl.toLowerCase().includes('entc') && isPureNum) {
-          return `
-            <div>
-              <div class="font-display text-xl sm:text-2xl font-bold text-white whitespace-nowrap">UoM '<span class="stat-counter" data-target="${escapeHtml(rawVal)}" data-decimals="0">0</span></div>
-              <div class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(rawLbl)}</div>
-            </div>
-          `;
-        }
-
-        const initialText = isPureNum ? (decimals ? (0).toFixed(decimals) : '0') : rawVal;
-        return `
-          <div>
-            <div class="font-display text-xl sm:text-2xl font-bold text-white ${isPureNum ? 'stat-counter' : ''}" ${isPureNum ? `data-target="${escapeHtml(rawVal)}" data-decimals="${decimals}"` : ''}>${escapeHtml(initialText)}</div>
-            <div class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(rawLbl)}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function runStatsCountUp() {
-      document.querySelectorAll('.stat-counter').forEach((el) => {
-        const target = parseFloat(el.dataset.target);
-        if (Number.isNaN(target)) return;
-        const decimals = parseInt(el.dataset.decimals || '0', 10);
-        const obj = { val: 0 };
-
-        gsap.killTweensOf(obj);
-        gsap.to(obj, {
-          val: target,
-          duration: 1.5,
-          ease: 'power2.out',
-          onUpdate: () => {
-            el.textContent = obj.val.toFixed(decimals);
-          }
-        });
-      });
-    }
-
     function initHeroScrollZoom() {
       gsap.to('#hero-giant-word', {
         scale: 1.22,
@@ -498,9 +425,6 @@
     gsap.set('nav', { opacity: 0, y: -15 });
     gsap.set('#scroll-hint', { opacity: 0, y: 10 });
 
-    let introFinished = false;
-    let pendingStatsRun = false;
-
     introTl
       .to('#hero-giant-word', { opacity: 1, scale: 1, y: 0, duration: 0.85 }, 0.05)
       .to('#hero-portrait-wrap', { opacity: 1, y: 0, scale: 1, duration: 0.85 }, 0.15)
@@ -509,23 +433,13 @@
       .to('#hero-left-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
       .to('#hero-right-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
       .add(() => {
-        introFinished = true;
-        runStatsCountUp();
+        const grid = document.getElementById('hero-stats-grid');
+        if (grid && typeof animateHeroStatsCountUp === 'function') {
+          animateHeroStatsCountUp(grid);
+        }
       }, 0.5)
       .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
-
-    const baseLoadProfileData = typeof loadProfileData === 'function' ? loadProfileData : null;
-    loadProfileData = async function () {
-      if (baseLoadProfileData) await baseLoadProfileData();
-      renderHeroStatsFromBento();
-      if (introFinished || pendingStatsRun) {
-        pendingStatsRun = false;
-        runStatsCountUp();
-      } else {
-        pendingStatsRun = true;
-      }
-    };
 
     loadProfileData();
 

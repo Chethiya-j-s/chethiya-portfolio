@@ -259,44 +259,85 @@ function getBentoData() {
   return { boxes, stats, links, avatars, heroHud };
 }
 
-function renderHeroStatsFromBento() {
+function animateHeroStatsCountUp(grid) {
+  if (!grid) return;
+  const nodes = grid.querySelectorAll('.hero-stat-num');
+  if (!nodes.length) return;
+
+  nodes.forEach((el) => {
+    const target = parseFloat(el.dataset.target || '0');
+    if (Number.isNaN(target)) return;
+    const decimals = parseInt(el.dataset.decimals || '0', 10);
+
+    if (typeof gsap !== 'undefined') {
+      const counter = { val: 0 };
+      gsap.killTweensOf(counter);
+      el.textContent = decimals > 0 ? (0).toFixed(decimals) : '0';
+
+      gsap.to(counter, {
+        val: target,
+        duration: 1.25,
+        ease: 'power2.out',
+        overwrite: true,
+        onUpdate: () => {
+          el.textContent = decimals > 0
+            ? counter.val.toFixed(decimals)
+            : String(Math.round(counter.val));
+        }
+      });
+    } else {
+      el.textContent = decimals > 0 ? target.toFixed(decimals) : String(Math.round(target));
+    }
+  });
+}
+
+function renderHeroStatsFromBento(shouldAnimate = true) {
   const grid = document.getElementById('hero-stats-grid');
   if (!grid) return;
 
   const { stats } = getBentoData();
-  if (!Array.isArray(stats) || stats.length === 0) return;
+  if (!Array.isArray(stats) || stats.length === 0) {
+    grid.innerHTML = '';
+    return;
+  }
 
+  const count = stats.length;
   const colsClass =
-    stats.length === 1 ? 'grid-cols-1' :
-    stats.length === 2 ? 'grid-cols-2' :
-    stats.length === 3 ? 'grid-cols-[1fr_0.85fr_1.3fr]' :
-    'grid-cols-2';
+    count === 1 ? 'grid-cols-1' :
+    count === 2 ? 'grid-cols-2' :
+    count === 3 ? 'grid-cols-3' :
+    count === 4 ? 'grid-cols-2 sm:grid-cols-4' :
+    'grid-cols-2 sm:grid-cols-3';
 
-  grid.className = `grid ${colsClass} gap-x-4 gap-y-3 text-left`;
+  grid.className = `grid ${colsClass} gap-x-4 gap-y-3 text-left items-start`;
 
   grid.innerHTML = stats.map((s) => {
     const rawVal = String(s.val ?? '').trim();
     const rawLbl = String(s.lbl ?? '').trim();
-    const isPureNum = /^\d+(\.\d+)?$/.test(rawVal);
-    const decimals = rawVal.includes('.') ? rawVal.split('.')[1].length : 0;
 
-    if (rawLbl.toLowerCase().includes('entc') && isPureNum) {
-      return `
-        <div class="min-w-0">
-          <div class="font-display text-lg sm:text-xl font-bold text-white whitespace-nowrap leading-tight">UoM '<span class="stat-counter" data-target="${escapeHtml(rawVal)}" data-decimals="0">0</span></div>
-          <div class="text-[10px] text-slate-400 truncate">${escapeHtml(rawLbl)}</div>
-        </div>
-      `;
+    const numMatch = rawVal.match(/(\d+(?:\.\d+)?)/);
+    let valHtml = escapeHtml(rawVal);
+
+    if (numMatch) {
+      const numStr = numMatch[1];
+      const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0;
+      const prefix = escapeHtml(rawVal.slice(0, numMatch.index));
+      const suffix = escapeHtml(rawVal.slice(numMatch.index + numStr.length));
+      const initNum = decimals > 0 ? (0).toFixed(decimals) : '0';
+      valHtml = `${prefix}<span class="hero-stat-num" data-target="${escapeHtml(numStr)}" data-decimals="${decimals}">${initNum}</span>${suffix}`;
     }
 
-    const initialText = isPureNum ? (decimals ? (0).toFixed(decimals) : '0') : rawVal;
     return `
       <div class="min-w-0">
-        <div class="font-display text-lg sm:text-xl font-bold text-white leading-tight ${isPureNum ? 'stat-counter' : ''}" ${isPureNum ? `data-target="${escapeHtml(rawVal)}" data-decimals="${decimals}"` : ''}>${escapeHtml(initialText)}</div>
-        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(rawLbl)}</div>
+        <div class="font-display text-lg sm:text-xl font-bold text-white leading-tight break-words">${valHtml}</div>
+        <div class="text-[10px] text-slate-400 leading-snug break-words">${escapeHtml(rawLbl)}</div>
       </div>
     `;
   }).join('');
+
+  if (shouldAnimate) {
+    animateHeroStatsCountUp(grid);
+  }
 }
 
 function applyHeroHudToDom() {
@@ -315,7 +356,7 @@ function applyHeroHudToDom() {
       .join('');
   }
 
-  renderHeroStatsFromBento();
+  renderHeroStatsFromBento(true);
 }
 
 function collectHeroHudFromEditor() {
