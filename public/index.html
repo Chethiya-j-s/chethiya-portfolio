@@ -23,16 +23,6 @@
     }
   </script>
   <link rel="stylesheet" href="css/style.css">
-  <style>
-    /* Ensure async-loaded D1 cards are never stuck invisible */
-    .reveal {
-      opacity: 1 !important;
-      transform: translateY(0) !important;
-    }
-    .seq-card {
-      will-change: transform, opacity, clip-path;
-    }
-  </style>
 </head>
 <body class="home-page min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
@@ -85,20 +75,20 @@
     </div>
 
     <!-- LEFT HUD PANEL -->
-    <div id="hero-left-hud" class="absolute left-6 sm:left-10 lg:left-20 xl:left-28 bottom-16 sm:bottom-20 z-20 space-y-3.5 w-[260px] sm:w-[300px] lg:w-[325px]">
+    <div id="hero-left-hud" class="absolute left-6 sm:left-10 lg:left-20 xl:left-28 bottom-16 sm:bottom-20 z-20 space-y-3.5 w-[270px] sm:w-[310px] lg:w-[345px]">
       <div class="editorial-panel hud-idle-left hud-idle-glow rounded-2xl p-5">
-        <div class="grid grid-cols-3 gap-3 text-left">
+        <div class="grid grid-cols-[1fr_0.85fr_1.3fr] gap-3 text-left">
           <div>
             <div class="font-display text-xl sm:text-2xl font-bold text-white stat-counter" data-target="4.00" data-decimals="2">0.00</div>
-            <div class="text-[10px] text-slate-400">Sem 1 GPA</div>
+            <div class="text-[10px] text-slate-400 whitespace-nowrap">Sem 1 GPA</div>
           </div>
           <div>
             <div class="font-display text-xl sm:text-2xl font-bold text-white stat-counter" data-target="24" data-decimals="0">0</div>
-            <div class="text-[10px] text-slate-400">Island Rank</div>
+            <div class="text-[10px] text-slate-400 whitespace-nowrap">Island Rank</div>
           </div>
           <div>
-            <div class="font-display text-xl sm:text-2xl font-bold text-white">UoM '<span class="stat-counter" data-target="25" data-decimals="0">0</span></div>
-            <div class="text-[10px] text-slate-400">ENTC</div>
+            <div class="font-display text-xl sm:text-2xl font-bold text-white whitespace-nowrap">UoM '<span class="stat-counter" data-target="25" data-decimals="0">0</span></div>
+            <div class="text-[10px] text-slate-400 whitespace-nowrap">ENTC</div>
           </div>
         </div>
       </div>
@@ -133,7 +123,7 @@
       </div>
     </div>
 
-    <div id="scroll-hint" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400 pointer-events-none">
+    <div id="scroll-hint" class="hidden sm:flex absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex-col items-center gap-1 text-[10px] tracking-[0.25em] uppercase text-slate-400 pointer-events-none">
       <span>Scroll</span>
       <span class="w-px h-6 bg-gradient-to-b from-rose-500 to-transparent"></span>
     </div>
@@ -210,12 +200,12 @@
     </main>
   </div>
 
-  <!-- Version 1 Floating Social / Profile Links Dock -->
+  <!-- Version 1 Floating Social / Profile Links Dock (synced dynamically from DB links) -->
   <div id="v1-social-dock" class="v1-dock fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full flex items-center gap-2 sm:gap-3">
-    <a id="dock-github" href="https://github.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">GitHub</a>
-    <a id="dock-linkedin" href="https://linkedin.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">LinkedIn</a>
-    <a id="dock-instagram" href="https://instagram.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">Instagram</a>
-    <a id="dock-facebook" href="https://facebook.com/" target="_blank" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200">Facebook</a>
+    <a id="dock-github" href="https://github.com/Chethiya-j-s" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap">GitHub</a>
+    <a id="dock-linkedin" href="https://linkedin.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap">LinkedIn</a>
+    <a id="dock-instagram" href="https://instagram.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap">Instagram</a>
+    <a id="dock-facebook" href="https://facebook.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap">Facebook</a>
   </div>
 
   <!-- 1. Hybrid Article Viewer Modal -->
@@ -338,6 +328,37 @@
   <script src="js/main.js"></script>
 
   <script>
+    // Sync bottom #v1-social-dock with saved DB links from Profile Editor
+    function syncV1Dock() {
+      const dock = document.getElementById('v1-social-dock');
+      if (!dock || typeof getBentoData !== 'function') return;
+      const { links } = getBentoData();
+      if (!Array.isArray(links) || links.length === 0) return;
+
+      const frag = document.createDocumentFragment();
+      links.forEach((l) => {
+        if (!l || !l.label || !l.url) return;
+        if (!/^(https?:\/\/|mailto:)/i.test(l.url.trim())) return;
+        const a = document.createElement('a');
+        a.href = l.url.trim();
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 whitespace-nowrap';
+        a.textContent = l.label.trim();
+        frag.appendChild(a);
+      });
+      if (frag.childNodes.length > 0) {
+        dock.innerHTML = '';
+        dock.appendChild(frag);
+      }
+    }
+
+    const _origRenderDock = window.renderFloatingSocialDock;
+    window.renderFloatingSocialDock = function () {
+      if (typeof _origRenderDock === 'function') _origRenderDock();
+      syncV1Dock();
+    };
+
     loadProfileData();
     loadPortfolioItems('preview-academics-grid', 'Projects,Certificates', 3);
     loadPortfolioItems('preview-sports-grid', 'Sports', 3);
@@ -442,6 +463,7 @@
       .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
 
+    // Replayable Fade + Lift for Below-the-Fold Sections
     document.querySelectorAll('.scroll-fade').forEach((section) => {
       gsap.fromTo(
         section,
@@ -461,9 +483,10 @@
       );
     });
 
+    // Replayable Sequential Card Reveal (no clipPath trap, no CSS transition clash)
     function animateSectionCards(grid, section, order) {
       if (!grid) return;
-      const cards = Array.from(grid.children).filter(el => el.tagName === 'ARTICLE');
+      const cards = Array.from(grid.children).filter((el) => el.tagName === 'ARTICLE');
       if (!cards.length) return;
 
       if (grid._secTrigger) grid._secTrigger.kill();
@@ -471,6 +494,7 @@
       const fromTop = order % 2 === 1;
       const playIn = () => {
         gsap.killTweensOf(cards);
+        gsap.set(cards, { transition: 'none' });
         gsap.fromTo(
           cards,
           { y: fromTop ? -26 : 26, opacity: 0, scale: 0.98 },
@@ -482,23 +506,23 @@
             stagger: 0.08,
             ease: 'power3.out',
             overwrite: true,
-            clearProps: 'transform'
+            clearProps: 'transform,transition'
           }
         );
       };
 
       grid._secTrigger = ScrollTrigger.create({
         trigger: section,
-        start: 'top 86%',
+        start: 'top 90%',
         onEnter: playIn,
         onEnterBack: playIn,
         onLeaveBack: () => {
           gsap.killTweensOf(cards);
-          gsap.set(cards, { y: fromTop ? -26 : 26, opacity: 0 });
+          gsap.set(cards, { transition: 'none', y: fromTop ? -26 : 26, opacity: 0, scale: 0.98 });
         }
       });
 
-      if (section.getBoundingClientRect().top < window.innerHeight * 0.86) {
+      if (section.getBoundingClientRect().top < window.innerHeight * 0.9) {
         playIn();
       }
     }
@@ -520,7 +544,7 @@
             clearProps: 'transform',
             scrollTrigger: {
               trigger: section,
-              start: 'top 88%',
+              start: 'top 90%',
               toggleActions: 'restart none none reset'
             }
           }
@@ -528,7 +552,10 @@
       }
 
       if (!grid) return;
-      const obs = new MutationObserver(() => animateSectionCards(grid, section, order));
+      const obs = new MutationObserver(() => {
+        animateSectionCards(grid, section, order);
+        ScrollTrigger.refresh();
+      });
       obs.observe(grid, { childList: true });
       animateSectionCards(grid, section, order);
     });
