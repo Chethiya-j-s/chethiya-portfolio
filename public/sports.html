@@ -11,11 +11,25 @@
   </script>
   <link rel="stylesheet" href="css/style.css?v=8">
   <style>
+    .subpage-avatar-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .subpage-avatar-stage [data-avatar-slot],
     .subpage-avatar-stage .avatar-slot-card,
     .subpage-avatar-stage .avatar-slot-media-wrap {
       width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       height: auto !important;
       max-height: none !important;
+      margin-left: auto;
+      margin-right: auto;
     }
     .subpage-avatar-stage img,
     .subpage-avatar-stage video {
@@ -23,6 +37,34 @@
       height: auto !important;
       max-height: 82vh !important;
       object-fit: contain !important;
+      object-position: center bottom !important;
+      margin-left: auto;
+      margin-right: auto;
+      display: block;
+    }
+    @media (max-width: 1023px) {
+      .subpage-avatar-aside {
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+      }
+      .subpage-avatar-stage {
+        width: 100% !important;
+        max-width: 360px !important;
+        margin: 0 auto !important;
+        transform: none !important;
+      }
+      .subpage-avatar-stage img,
+      .subpage-avatar-stage video {
+        max-height: 70vh !important;
+        position: static !important;
+        left: auto !important;
+        right: auto !important;
+        transform: none !important;
+      }
     }
   </style>
 </head>
@@ -45,9 +87,9 @@
     <button type="button" onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300">Exit</button>
   </div>
   <main class="relative z-20 w-full px-6 sm:px-10 lg:px-16 xl:px-24 pt-28 sm:pt-36 pb-24 lg:overflow-visible">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-8 items-start lg:overflow-visible">
+    <div class="flex flex-col lg:grid lg:grid-cols-12 gap-x-10 gap-y-8 items-center lg:items-start lg:overflow-visible">
       <!-- 1. Title / Header -->
-      <header class="order-1 lg:col-span-7 min-w-0 mb-4 lg:mb-0 border-b border-white/10 pb-8">
+      <header class="w-full lg:col-span-7 min-w-0 mb-2 lg:mb-0 border-b border-white/10 pb-8">
         <span class="px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-400/20">Athletics</span>
         <h1 class="subpage-hero-title font-hero-display text-4xl sm:text-6xl text-white mt-4 mb-2 tracking-wide">VOLLEYBALL &amp; COURT</h1>
         <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Indoor &amp; beach volleyball competitions, team milestones, and court highlights.</p>
@@ -55,15 +97,15 @@
         <button type="button" onclick="openItemEditor(null, 'Sports')" class="admin-only hidden items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition mt-5">+ Add Sports Moment</button>
       </header>
 
-      <!-- 2. Avatar (Mobile: Title ekata pahalin | Desktop: Right sticky) -->
-      <aside class="order-2 lg:order-none lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[calc(50vh-320px)] lg:self-start lg:transform-none flex justify-center w-full">
-        <div class="subpage-avatar-stage w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[560px] xl:max-w-[660px] origin-center">
-          <div data-avatar-slot="v2_sports"></div>
+      <!-- 2. Avatar (Mobile: Kelinma mada center | Desktop: Right sticky) -->
+      <aside class="subpage-avatar-aside w-full flex justify-center items-center mx-auto lg:col-start-8 lg:col-span-5 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[calc(50vh-320px)] lg:self-start">
+        <div class="subpage-avatar-stage w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[560px] xl:max-w-[660px] mx-auto flex justify-center items-center">
+          <div data-avatar-slot="v2_sports" class="w-full flex justify-center"></div>
         </div>
       </aside>
 
       <!-- 3. Cards Grid -->
-      <div id="sports-grid" class="order-3 lg:col-start-1 lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-6 w-full min-w-0"></div>
+      <div id="sports-grid" class="w-full lg:col-start-1 lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-6 min-w-0"></div>
     </div>
   </main>
   <div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md">
