@@ -8,6 +8,10 @@ let activeItemDateMode = 'exact';
 const registeredGrids = new Map();
 const uploadingAvatarSlots = new Set();
 
+let lightboxImages = [];
+let lightboxIndex = 0;
+let lightboxTouchStartX = 0;
+
 const DEFAULT_HERO_AVATAR = 'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png';
 const HERO_HUD_STORAGE_KEY = 'cjs_hero_hud_v1';
 
@@ -136,6 +140,16 @@ function detectDateModeFromValue(val = '') {
   return 'exact';
 }
 
+function getActiveDateBtnClasses() {
+  if (document.body.classList.contains('theme-cyan')) {
+    return 'py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-semibold transition';
+  }
+  if (document.body.classList.contains('theme-amber')) {
+    return 'py-1.5 rounded-lg bg-amber-400 text-slate-950 font-semibold transition';
+  }
+  return 'py-1.5 rounded-lg bg-rose-600 text-white font-semibold transition';
+}
+
 function setItemDateMode(mode, presetValue = '') {
   activeItemDateMode = ['exact', 'month', 'year'].includes(mode) ? mode : 'exact';
 
@@ -150,11 +164,12 @@ function setItemDateMode(mode, presetValue = '') {
     year: document.getElementById('date-mode-year')
   };
 
+  const activeClasses = getActiveDateBtnClasses();
   Object.entries(modes).forEach(([key, btn]) => {
     if (!btn) return;
     const active = key === activeItemDateMode;
     btn.className = active
-      ? 'py-1.5 rounded-lg bg-rose-600 text-white font-semibold transition'
+      ? activeClasses
       : 'py-1.5 rounded-lg text-slate-300 hover:text-white transition';
   });
 
@@ -317,6 +332,14 @@ function adminLogout() {
 }
 
 window.addEventListener('keydown', (e) => {
+  const lbOverlay = document.getElementById('portfolio-lightbox');
+  if (lbOverlay && !lbOverlay.classList.contains('hidden')) {
+    if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
+    return;
+  }
+
   if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
     e.preventDefault();
     openAdminLogin();
@@ -1521,6 +1544,104 @@ async function deletePortfolioItem(id) {
   }
 }
 
+// --- Lightbox Viewer (Cover + Gallery) ---
+function openLightbox(images = [], startIndex = 0) {
+  const list = (Array.isArray(images) ? images : []).map(u => String(u || '').trim()).filter(isSafeUrl);
+  if (!list.length) return;
+
+  lightboxImages = list;
+  lightboxIndex = Math.max(0, Math.min(startIndex, list.length - 1));
+
+  let overlay = document.getElementById('portfolio-lightbox');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'portfolio-lightbox';
+    overlay.className = 'fixed inset-0 z-[80] hidden items-center justify-center p-3 sm:p-6 bg-black/92 backdrop-blur-md select-none';
+    overlay.innerHTML = `
+      <div class="relative w-full max-w-5xl max-h-[92vh] flex flex-col items-center justify-center gap-3">
+        <div class="w-full flex items-center justify-between text-xs text-slate-300 px-1">
+          <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 font-medium">1 / 1</span>
+          <div class="flex items-center gap-2">
+            <a id="lightbox-original-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition">Original ↗</a>
+            <button type="button" onclick="closeLightbox()" aria-label="Close photo viewer" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold flex items-center justify-center transition">✕</button>
+          </div>
+        </div>
+        <div class="relative w-full flex-1 min-h-0 flex items-center justify-center rounded-2xl overflow-hidden bg-black/60 border border-white/15">
+          <button type="button" id="lightbox-prev-btn" onclick="stepLightbox(-1)" aria-label="Previous photo" class="hidden left-3 sm:left-4 absolute z-10 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-white hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-lg transition">‹</button>
+          <img id="lightbox-img" src="" alt="" class="max-h-[74vh] max-w-full object-contain transition duration-200" />
+          <button type="button" id="lightbox-next-btn" onclick="stepLightbox(1)" aria-label="Next photo" class="hidden right-3 sm:right-4 absolute z-10 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-white hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-lg transition">›</button>
+        </div>
+        <div id="lightbox-thumbs" class="flex items-center gap-2 overflow-x-auto max-w-full py-1 px-1"></div>
+      </div>
+    `;
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeLightbox();
+    });
+    overlay.addEventListener('touchstart', (e) => {
+      lightboxTouchStartX = e.changedTouches?.[0]?.clientX || 0;
+    }, { passive: true });
+    overlay.addEventListener('touchend', (e) => {
+      const endX = e.changedTouches?.[0]?.clientX || 0;
+      const dx = endX - lightboxTouchStartX;
+      if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    document.body.appendChild(overlay);
+  }
+
+  overlay.classList.remove('hidden');
+  overlay.classList.add('flex');
+  renderLightboxFrame();
+}
+
+function renderLightboxFrame() {
+  const src = lightboxImages[lightboxIndex] || '';
+  const img = document.getElementById('lightbox-img');
+  const counter = document.getElementById('lightbox-counter');
+  const prevBtn = document.getElementById('lightbox-prev-btn');
+  const nextBtn = document.getElementById('lightbox-next-btn');
+  const origLink = document.getElementById('lightbox-original-link');
+  const thumbs = document.getElementById('lightbox-thumbs');
+
+  if (img) img.src = src;
+  if (counter) counter.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+  if (origLink) origLink.href = src;
+
+  const hasMany = lightboxImages.length > 1;
+  prevBtn?.classList.toggle('hidden', !hasMany);
+  nextBtn?.classList.toggle('hidden', !hasMany);
+
+  if (thumbs) {
+    thumbs.innerHTML = hasMany ? lightboxImages.map((url, idx) => `
+      <button type="button" onclick="setLightboxIndex(${idx})" class="w-14 h-10 rounded-lg overflow-hidden border shrink-0 transition ${idx === lightboxIndex ? 'border-white ring-2 ring-white/40 scale-105' : 'border-white/15 opacity-60 hover:opacity-100'}">
+        <img src="${escapeHtml(url)}" alt="" class="w-full h-full object-cover" />
+      </button>
+    `).join('') : '';
+  }
+}
+
+function setLightboxIndex(idx) {
+  if (!lightboxImages.length) return;
+  lightboxIndex = (idx + lightboxImages.length) % lightboxImages.length;
+  renderLightboxFrame();
+}
+
+function stepLightbox(delta) {
+  setLightboxIndex(lightboxIndex + delta);
+}
+
+function closeLightbox() {
+  const overlay = document.getElementById('portfolio-lightbox');
+  if (!overlay) return;
+  overlay.classList.add('hidden');
+  overlay.classList.remove('flex');
+}
+
+function openCurrentModalLightbox(startIndex = 0) {
+  const item = loadedItems.find(i => String(i.id) === String(currentPostId));
+  const images = item ? parseItemImages(item.image_url) : [];
+  openLightbox(images, startIndex);
+}
+
 function openModal(id, updateUrl = true) {
   const item = loadedItems.find(i => String(i.id) === String(id));
   if (!item) return;
@@ -1534,16 +1655,30 @@ function openModal(id, updateUrl = true) {
 
   const images = parseItemImages(item.image_url);
   const imgWrap = document.getElementById('modal-image-wrap');
-  if (images.length > 0) { document.getElementById('modal-image').src = images[0]; imgWrap.classList.remove('hidden'); }
-  else imgWrap.classList.add('hidden');
+  const modalImg = document.getElementById('modal-image');
+  if (images.length > 0 && imgWrap && modalImg) {
+    modalImg.src = images[0];
+    modalImg.alt = item.title || '';
+    modalImg.classList.add('cursor-zoom-in');
+    modalImg.onclick = (ev) => { ev.stopPropagation(); openLightbox(images, 0); };
+    imgWrap.classList.remove('hidden');
+  } else if (imgWrap) {
+    imgWrap.classList.add('hidden');
+  }
 
   const galleryWrap = document.getElementById('modal-gallery-wrap');
   const galleryGrid = document.getElementById('modal-gallery-grid');
   if (galleryWrap && galleryGrid) {
     if (images.length > 1) {
-      galleryGrid.innerHTML = images.slice(1).map(url => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900"><img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></a>`).join('');
+      galleryGrid.innerHTML = images.slice(1).map((url, idx) => `
+        <button type="button" onclick="openCurrentModalLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900 cursor-zoom-in">
+          <img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+        </button>
+      `).join('');
       galleryWrap.classList.remove('hidden');
-    } else galleryWrap.classList.add('hidden');
+    } else {
+      galleryWrap.classList.add('hidden');
+    }
   }
 
   const linkWrap = document.getElementById('modal-link-wrap');
@@ -1558,6 +1693,7 @@ function openModal(id, updateUrl = true) {
 }
 
 function closeModal(updateUrl = true) {
+  closeLightbox();
   const modal = document.getElementById('article-modal');
   if (!modal) return;
   modal.classList.add('hidden');
