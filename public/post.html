@@ -9,11 +9,11 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
-<body class="min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
+<body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
   <main class="relative z-20 max-w-4xl mx-auto px-5 pt-16 pb-24">
-    <a href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 mb-8 hover:text-rose-400 transition">← Back to Home</a>
+    <a id="back-link" href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 mb-8 hover:text-rose-400 transition">← Back to Home</a>
     <article id="post-container" class="editorial-panel rounded-3xl p-7 sm:p-10">
       <div class="animate-pulse space-y-4">
         <div class="h-4 w-24 bg-white/10 rounded"></div>
@@ -33,17 +33,26 @@
       const key = String(category || '').toLowerCase();
       if (key.includes('sport')) {
         return {
+          themeClass: 'theme-cyan',
+          backHref: 'sports.html',
+          backLabel: '← Back to Sports',
           badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/20',
           btn: 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
         };
       }
       if (key.includes('creative')) {
         return {
+          themeClass: 'theme-amber',
+          backHref: 'creative.html',
+          backLabel: '← Back to Creative',
           badge: 'bg-amber-400/20 text-amber-300 border-amber-400/20',
           btn: 'bg-amber-400 text-slate-950 hover:bg-amber-300'
         };
       }
       return {
+        themeClass: 'theme-rose',
+        backHref: 'academics.html',
+        backLabel: '← Back to Academics',
         badge: 'bg-rose-500/20 text-rose-300 border-rose-400/20',
         btn: 'bg-rose-600 text-white hover:bg-rose-500'
       };
@@ -78,6 +87,15 @@
         ` : '';
 
         const theme = getCategoryTheme(item.category);
+        document.body.classList.remove('theme-rose', 'theme-cyan', 'theme-amber');
+        document.body.classList.add(theme.themeClass);
+
+        const backLink = document.getElementById('back-link');
+        if (backLink) {
+          backLink.href = theme.backHref;
+          backLink.textContent = theme.backLabel;
+        }
+
         document.title = `${item.title} — Chethiya Senarathna`;
         container.innerHTML = `
           <div class="flex items-center justify-between mb-6">

@@ -9,7 +9,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body class="theme-amber min-h-screen antialiased hud-frame selection:bg-amber-400/40 selection:text-white">
   <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl">
@@ -43,7 +43,7 @@
         </header>
         <div id="creative-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full"></div>
       </div>
-      <aside class="lg:col-span-4 lg:sticky lg:top-28 lg:self-start flex justify-center lg:justify-end">
+      <aside class="lg:col-span-4 lg:sticky lg:top-28 lg:self-start lg:transform-none flex justify-center lg:justify-end">
         <div class="subpage-avatar-stage w-full max-w-[340px]">
           <div data-avatar-slot="v2_creative"></div>
         </div>
@@ -98,7 +98,7 @@
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/main.js?v=7"></script>
   <script>
     loadProfileData().then(() => initSubpageHeroAnimation());
     loadPortfolioItems('creative-grid', 'Creative', 50, { accent: 'amber' });
