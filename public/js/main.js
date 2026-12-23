@@ -218,7 +218,6 @@ function getBentoData() {
     } catch {}
   }
 
-  // Isolated from v1 profile.avatar_url so main DP is never overwritten
   const avatars = {
     v2_hero: String(parsedV2Avatars.v2_hero || DEFAULT_HERO_AVATAR).trim(),
     v2_academics: String(parsedV2Avatars.v2_academics || '').trim(),
@@ -665,7 +664,6 @@ function buildProfilePayload(overrides = {}) {
   const mergedLinks = overrides.links || links;
   const mergedV2Avatars = { ...avatars, ...(overrides.v2_avatars || {}) };
 
-  // Preserve legacy v1 perspectives.avatars if present so nothing is lost
   let legacyAvatars;
   try {
     const parsed = JSON.parse(currentProfile.perspectives || '{}');
@@ -1111,11 +1109,9 @@ function initSubpageHeroAnimation() {
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
   const titleEl = document.querySelector('.subpage-hero-title');
   const lineEl = document.querySelector('.subpage-hero-line');
-  const avatarEl = document.querySelector('.subpage-avatar-stage');
   const filterEl = document.querySelector('.subpage-filters');
   if (titleEl) tl.fromTo(titleEl, { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7 }, 0.05);
   if (lineEl) tl.fromTo(lineEl, { scaleX: 0 }, { scaleX: 1, duration: 0.65, transformOrigin: 'left center' }, 0.2);
-  if (avatarEl) tl.fromTo(avatarEl, { x: 50, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 0.75 }, 0.12);
   if (filterEl) tl.fromTo(filterEl, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.3);
 }
 

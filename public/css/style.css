@@ -115,8 +115,8 @@ body {
 }
 
 @keyframes avatarIdleFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -14px, 0); }
 }
 
 @keyframes panelGlowPulse {
@@ -314,7 +314,8 @@ body {
     rgba(0, 0, 0, 0.45) 82%,
     transparent 100%
   );
-  animation: none;
+  will-change: transform;
+  animation: avatarIdleFloat 4.8s ease-in-out infinite;
 }
 
 .avatar-slot-media-wrap .avatar-media-video {
@@ -358,6 +359,8 @@ body {
   max-width: 340px;
   width: 100%;
   margin-left: auto;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 /* 6th Slot "View All →" Dark CTA Card */
