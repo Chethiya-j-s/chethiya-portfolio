@@ -11,7 +11,7 @@ function extractProfileMediaUrls(row) {
 
   const pushUrl = (val) => {
     const trimmed = typeof val === 'string' ? val.trim() : '';
-    if (trimmed && trimmed.includes('res.cloudinary.com')) {
+    if (trimmed && trimmed.includes('res.cloudinary.com') && !PROTECTED_URLS.has(trimmed)) {
       urls.add(trimmed);
     }
   };
@@ -69,7 +69,16 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const p = await request.json();
+    let p;
+    try {
+      p = await request.json();
+    } catch {
+      return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
+    }
+
+    if (!p || typeof p !== 'object') {
+      return Response.json({ error: 'Invalid profile payload' }, { status: 400 });
+    }
 
     const existing = await env.DB.prepare(
       'SELECT avatar_url, cv_url, perspectives FROM profile WHERE id = 1'
@@ -118,9 +127,12 @@ export async function onRequestPost({ request, env }) {
     const candidates = [...oldUrls].filter(u => !newUrls.has(u) && !PROTECTED_URLS.has(u));
 
     const urlsToDelete = [];
+    let skippedInItems = 0;
     for (const u of candidates) {
       if (!(await isReferencedInItems(env, u))) {
         urlsToDelete.push(u);
+      } else {
+        skippedInItems++;
       }
     }
 
@@ -136,6 +148,7 @@ export async function onRequestPost({ request, env }) {
     return Response.json({
       success: true,
       cleaned: cleanupWarning ? 0 : urlsToDelete.length,
+      skipped_in_items: skippedInItems,
       ...(cleanupWarning ? { cleanup_warning: cleanupWarning } : {})
     });
   } catch (err) {

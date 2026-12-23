@@ -9,7 +9,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
   <main class="relative z-20 max-w-4xl mx-auto px-5 pt-16 pb-24">
@@ -32,6 +32,18 @@
     }
     function isSafeUrl(url = '') {
       return /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(String(url || '').trim());
+    }
+    function isSafeObjectPosition(pos = '') {
+      const val = String(pos || '').trim().toLowerCase();
+      const allowed = new Set([
+        'center center',
+        'center top',
+        'center 25%',
+        'center bottom',
+        'left center',
+        'right center'
+      ]);
+      return allowed.has(val) ? val : 'center center';
     }
     function parsePostLinks(item = {}) {
       const raw = item.links_json ?? item.links ?? '';
@@ -224,11 +236,12 @@
         postLightboxImages = images;
 
         const coverImg = images[0] || '';
+        const coverPos = isSafeObjectPosition(item.cover_position);
         const galleryHtml = images.length > 1 ? `
           <div class="mt-8 pt-6 border-t border-white/10">
             <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3.5">Photo Gallery</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              ${images.slice(1).map((url, idx) => `<button type="button" onclick="openPostLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50 cursor-zoom-in"><img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></button>`).join('')}
+              ${images.slice(1).map((url, idx) => `<button type="button" onclick="openPostLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50 cursor-zoom-in"><img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></button>`).join('')}
             </div>
           </div>
         ` : '';
@@ -263,7 +276,7 @@
             <span class="px-3 py-1 rounded-full text-xs font-medium border ${theme.badge}">${escapeHtml(item.category)}</span>
             <span class="text-xs text-slate-400">${escapeHtml(dateLabel)}</span>
           </div>
-          ${coverImg ? `<button type="button" onclick="openPostLightbox(0)" class="block w-full mb-8 rounded-2xl overflow-hidden border border-white/10 cursor-zoom-in group bg-black/40"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" class="w-full max-h-96 object-cover group-hover:scale-[1.02] transition duration-300"></button>` : ''}
+          ${coverImg ? `<button type="button" onclick="openPostLightbox(0)" class="block w-full mb-8 rounded-2xl overflow-hidden border border-white/10 cursor-zoom-in group bg-black/40"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full max-h-96 object-cover group-hover:scale-[1.02] transition duration-300"></button>` : ''}
           <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${escapeHtml(item.title)}</h1>
           <div class="text-slate-200 text-base leading-relaxed space-y-4 whitespace-pre-line">${escapeHtml(item.content || item.summary)}</div>
           ${galleryHtml}

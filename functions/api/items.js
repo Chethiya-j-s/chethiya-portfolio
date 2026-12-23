@@ -5,6 +5,20 @@ const PROTECTED_URLS = new Set([
   'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png'
 ]);
 
+const ALLOWED_COVER_POSITIONS = new Set([
+  'center center',
+  'center top',
+  'center 25%',
+  'center bottom',
+  'left center',
+  'right center'
+]);
+
+function normalizeCoverPosition(pos) {
+  const clean = String(pos || '').trim().toLowerCase();
+  return ALLOWED_COVER_POSITIONS.has(clean) ? clean : 'center center';
+}
+
 function parseImageUrls(raw) {
   if (!raw) return [];
   const str = String(raw).trim();
@@ -63,6 +77,41 @@ async function getReferencedImageUrls(env, excludeId = null) {
   return referenced;
 }
 
+async function isReferencedInProfile(env, url) {
+  try {
+    const row = await env.DB.prepare(
+      'SELECT avatar_url, cv_url, perspectives FROM profile WHERE id = 1'
+    ).first();
+    if (!row) return false;
+    const blob = `${row.avatar_url || ''} ${row.cv_url || ''} ${row.perspectives || ''}`;
+    return blob.includes(url);
+  } catch {
+    return false;
+  }
+}
+
+async function cleanupUnreferencedUrls(env, candidateUrls, excludeId = null) {
+  const unique = [...new Set((candidateUrls || []).filter(u => u && !PROTECTED_URLS.has(u)))];
+  if (unique.length === 0) return { cleaned: 0, warning: null };
+
+  const stillInItems = await getReferencedImageUrls(env, excludeId);
+  const toDelete = [];
+  for (const u of unique) {
+    if (stillInItems.has(u)) continue;
+    if (await isReferencedInProfile(env, u)) continue;
+    toDelete.push(u);
+  }
+
+  if (toDelete.length === 0) return { cleaned: 0, warning: null };
+
+  try {
+    await deleteUrlsFromCloudinary(toDelete, env);
+    return { cleaned: toDelete.length, warning: null };
+  } catch (err) {
+    return { cleaned: 0, warning: err.message || 'Cloudinary cleanup failed' };
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const id = url.searchParams.get('id');
@@ -73,6 +122,7 @@ export async function onRequestGet({ request, env }) {
   try {
     if (id) {
       const item = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first();
+      if (!item) return Response.json({ error: 'Not found' }, { status: 404 });
       return Response.json({ item });
     }
 
@@ -96,11 +146,19 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    const body = await request.json();
-    const { id, category, title, summary, content, image_url, link, link_label, links_json, date } = body;
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
+    }
+
+    const { id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date } = body || {};
     const { link: cleanLink, linkLabel: cleanLabel, linksJson } = normalizeLinksJson(links_json, link, link_label);
+    const coverPos = normalizeCoverPosition(cover_position);
 
     let savedId = id || null;
+    let cleanupResult = { cleaned: 0, warning: null };
 
     if (id) {
       const existing = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
@@ -108,44 +166,54 @@ export async function onRequestPost({ request, env }) {
       try {
         await env.DB.prepare(`
           UPDATE items
-          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, links_json = ?, date = ?
+          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, cover_position = ?, link = ?, link_label = ?, links_json = ?, date = ?
           WHERE id = ?
-        `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', id).run();
+        `).bind(category, title, summary, content, image_url || '', coverPos, cleanLink, cleanLabel, linksJson, date || '', id).run();
       } catch (err) {
         if (!/no such column/i.test(err.message || '')) throw err;
-        await env.DB.prepare(`
-          UPDATE items
-          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, date = ?
-          WHERE id = ?
-        `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', id).run();
+        try {
+          await env.DB.prepare(`
+            UPDATE items
+            SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, links_json = ?, date = ?
+            WHERE id = ?
+          `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', id).run();
+        } catch (err2) {
+          if (!/no such column/i.test(err2.message || '')) throw err2;
+          await env.DB.prepare(`
+            UPDATE items
+            SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, date = ?
+            WHERE id = ?
+          `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', id).run();
+        }
       }
 
-      // Cleanup removed media only after DB update succeeds and verify no other item references it
       if (existing && existing.image_url) {
         const oldUrls = parseImageUrls(existing.image_url);
         const newUrls = new Set(parseImageUrls(image_url));
-        const candidateUrls = oldUrls.filter(u => !newUrls.has(u) && !PROTECTED_URLS.has(u));
-        if (candidateUrls.length > 0) {
-          const stillReferenced = await getReferencedImageUrls(env, id);
-          const removedUrls = candidateUrls.filter(u => !stillReferenced.has(u));
-          if (removedUrls.length > 0) {
-            await deleteUrlsFromCloudinary(removedUrls, env);
-          }
-        }
+        const candidateUrls = oldUrls.filter(u => !newUrls.has(u));
+        cleanupResult = await cleanupUnreferencedUrls(env, candidateUrls, id);
       }
     } else {
       savedId = crypto.randomUUID().slice(0, 8);
       try {
         await env.DB.prepare(`
-          INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, links_json, date, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', Date.now()).run();
+          INSERT INTO items (id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(savedId, category, title, summary, content, image_url || '', coverPos, cleanLink, cleanLabel, linksJson, date || '', Date.now()).run();
       } catch (err) {
         if (!/no such column/i.test(err.message || '')) throw err;
-        await env.DB.prepare(`
-          INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, date, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', Date.now()).run();
+        try {
+          await env.DB.prepare(`
+            INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, links_json, date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', Date.now()).run();
+        } catch (err2) {
+          if (!/no such column/i.test(err2.message || '')) throw err2;
+          await env.DB.prepare(`
+            INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, date, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', Date.now()).run();
+        }
       }
     }
 
@@ -153,7 +221,13 @@ export async function onRequestPost({ request, env }) {
       ? await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(savedId).first()
       : null;
 
-    return Response.json({ success: true, id: savedId, item: savedItem });
+    return Response.json({
+      success: true,
+      id: savedId,
+      item: savedItem,
+      cleaned: cleanupResult.cleaned,
+      ...(cleanupResult.warning ? { cleanup_warning: cleanupResult.warning } : {})
+    });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }
@@ -172,18 +246,16 @@ export async function onRequestDelete({ request, env }) {
     const item = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
     await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run();
 
+    let cleanupResult = { cleaned: 0, warning: null };
     if (item && item.image_url) {
-      const urls = parseImageUrls(item.image_url).filter(u => !PROTECTED_URLS.has(u));
-      if (urls.length > 0) {
-        const stillReferenced = await getReferencedImageUrls(env);
-        const urlsToDelete = urls.filter(u => !stillReferenced.has(u));
-        if (urlsToDelete.length > 0) {
-          await deleteUrlsFromCloudinary(urlsToDelete, env);
-        }
-      }
+      cleanupResult = await cleanupUnreferencedUrls(env, parseImageUrls(item.image_url), null);
     }
 
-    return Response.json({ success: true });
+    return Response.json({
+      success: true,
+      cleaned: cleanupResult.cleaned,
+      ...(cleanupResult.warning ? { cleanup_warning: cleanupResult.warning } : {})
+    });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
   }

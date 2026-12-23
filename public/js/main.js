@@ -112,6 +112,19 @@ function isSafeUrl(url = '') {
   return /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(trimmed);
 }
 
+function isSafeObjectPosition(pos = '') {
+  const val = String(pos || '').trim().toLowerCase();
+  const allowed = new Set([
+    'center center',
+    'center top',
+    'center 25%',
+    'center bottom',
+    'left center',
+    'right center'
+  ]);
+  return allowed.has(val) ? val : 'center center';
+}
+
 function isVideoUrl(url = '') {
   const trimmed = String(url || '').trim();
   if (!trimmed) return false;
@@ -1424,6 +1437,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
   grid.innerHTML = items.map(item => {
     const images = parseItemImages(item.image_url);
     const coverImg = images[0] || '';
+    const coverPos = isSafeObjectPosition(item.cover_position);
     const extraCount = images.length > 1 ? images.length - 1 : 0;
     const st = colorStyles[getCategoryAccent(item.category, sectionAccent)] || colorStyles.rose;
     const dateLabel = formatEntryDateLabel(item.date);
@@ -1431,7 +1445,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
       <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
         ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
         <div>
-          ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
+          ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" onerror="this.closest('div')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
             <span class="text-[11px] text-slate-400 truncate">${escapeHtml(dateLabel)}</span>
@@ -1510,6 +1524,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
   editorPendingFiles = [];
   const linkEl = document.getElementById('item-link');
   const linkLabelEl = document.getElementById('item-link-label');
+  const coverPosEl = document.getElementById('item-cover-position');
 
   if (editId) {
     const item = loadedItems.find(i => String(i.id) === String(editId));
@@ -1523,6 +1538,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-summary').value = item.summary;
     document.getElementById('item-content').value = item.content || '';
     document.getElementById('item-image-url').value = item.image_url || '';
+    if (coverPosEl) coverPosEl.value = isSafeObjectPosition(item.cover_position);
     const parsedLinks = parseItemLinks(item);
     if (linkEl) linkEl.value = parsedLinks[0]?.url || item.link || '';
     if (linkLabelEl) linkLabelEl.value = parsedLinks[0]?.label || item.link_label || '';
@@ -1538,6 +1554,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-summary').value = '';
     document.getElementById('item-content').value = '';
     document.getElementById('item-image-url').value = '';
+    if (coverPosEl) coverPosEl.value = 'center center';
     if (linkEl) linkEl.value = '';
     if (linkLabelEl) linkLabelEl.value = '';
     renderItemLinksEditorList([]);
@@ -1578,6 +1595,7 @@ async function savePortfolioItem(e) {
     const itemLinks = collectItemLinksFromEditor(true);
     const primaryLink = itemLinks[0]?.url || (document.getElementById('item-link')?.value || '').trim();
     const primaryLabel = itemLinks[0]?.label || (document.getElementById('item-link-label')?.value || '').trim();
+    const coverPosition = isSafeObjectPosition(document.getElementById('item-cover-position')?.value || 'center center');
 
     const payload = {
       id: document.getElementById('item-id').value || null,
@@ -1587,6 +1605,7 @@ async function savePortfolioItem(e) {
       summary: document.getElementById('item-summary').value,
       content: document.getElementById('item-content').value,
       image_url: storedImageValue,
+      cover_position: coverPosition,
       link: primaryLink,
       link_label: primaryLabel,
       links_json: JSON.stringify(itemLinks)
@@ -1736,11 +1755,14 @@ function openModal(id, updateUrl = true) {
   document.getElementById('open-full-page-btn').href = `post.html?id=${item.id}`;
 
   const images = parseItemImages(item.image_url);
+  const coverPos = isSafeObjectPosition(item.cover_position);
   const imgWrap = document.getElementById('modal-image-wrap');
   const modalImg = document.getElementById('modal-image');
   if (images.length > 0 && imgWrap && modalImg) {
     modalImg.src = images[0];
     modalImg.alt = item.title || '';
+    modalImg.style.objectPosition = coverPos;
+    modalImg.onerror = () => imgWrap.classList.add('hidden');
     modalImg.classList.add('cursor-zoom-in');
     modalImg.onclick = (ev) => { ev.stopPropagation(); openLightbox(images, 0); };
     imgWrap.classList.remove('hidden');
@@ -1754,7 +1776,7 @@ function openModal(id, updateUrl = true) {
     if (images.length > 1) {
       galleryGrid.innerHTML = images.slice(1).map((url, idx) => `
         <button type="button" onclick="openCurrentModalLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900 cursor-zoom-in">
-          <img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          <img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
         </button>
       `).join('');
       galleryWrap.classList.remove('hidden');

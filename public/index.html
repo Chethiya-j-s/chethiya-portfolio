@@ -22,7 +22,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body class="home-page min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
@@ -369,6 +369,17 @@
           <input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:bg-rose-500/20 file:text-rose-300" />
           <input type="hidden" id="item-image-url" />
           <div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
+          <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+            <label for="item-cover-position" class="text-xs text-slate-300">Cover Photo Focus</label>
+            <select id="item-cover-position" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-white text-xs">
+              <option value="center center">Center (Default)</option>
+              <option value="center top">Top (Faces / Heads)</option>
+              <option value="center 25%">Upper Middle</option>
+              <option value="center bottom">Bottom</option>
+              <option value="left center">Left</option>
+              <option value="right center">Right</option>
+            </select>
+          </div>
         </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
@@ -387,10 +398,15 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/main.js?v=9"></script>
 
   <script>
     gsap.registerPlugin(ScrollTrigger);
+
+    document.getElementById('article-modal')?.addEventListener('click', e => { if (e.target.id === 'article-modal') closeModal(); });
+    document.getElementById('admin-login-modal')?.addEventListener('click', e => { if (e.target.id === 'admin-login-modal') closeAdminLogin(); });
+    document.getElementById('profile-editor-modal')?.addEventListener('click', e => { if (e.target.id === 'profile-editor-modal') closeProfileEditor(); });
+    document.getElementById('item-editor-modal')?.addEventListener('click', e => { if (e.target.id === 'item-editor-modal') closeItemEditor(); });
 
     function initHeroScrollZoom() {
       gsap.to('#hero-giant-word', {

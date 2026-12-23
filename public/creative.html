@@ -9,7 +9,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
   <style>
     .subpage-avatar-stage {
       display: flex;
@@ -161,7 +161,23 @@
         <div><label class="text-xs text-slate-400 block mb-1">Title</label><input type="text" id="item-title" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
         <div><label class="text-xs text-slate-400 block mb-1">Short Summary</label><textarea id="item-summary" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
         <div><label class="text-xs text-slate-400 block mb-1">Full Story</label><textarea id="item-content" rows="5" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
-        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5"><label class="text-xs text-amber-300 font-medium block">Photos</label><input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300" /><input type="hidden" id="item-image-url" /><div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div></div>
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
+          <label class="text-xs text-amber-300 font-medium block">Photos</label>
+          <input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300" />
+          <input type="hidden" id="item-image-url" />
+          <div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
+          <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+            <label for="item-cover-position" class="text-xs text-slate-300">Cover Photo Focus</label>
+            <select id="item-cover-position" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/15 text-white text-xs">
+              <option value="center center">Center (Default)</option>
+              <option value="center top">Top (Faces / Heads)</option>
+              <option value="center 25%">Upper Middle</option>
+              <option value="center bottom">Bottom</option>
+              <option value="left center">Left</option>
+              <option value="right center">Right</option>
+            </select>
+          </div>
+        </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-xs font-medium text-slate-300">Links &amp; Buttons (optional)</label>
@@ -177,11 +193,12 @@
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=8"></script>
+  <script src="js/main.js?v=9"></script>
   <script>
     loadProfileData().then(() => initSubpageHeroAnimation());
     loadPortfolioItems('creative-grid', 'Creative', 50, { accent: 'amber' });
     bindSubpageGridReveal('creative-grid');
+    document.getElementById('article-modal')?.addEventListener('click', e => { if (e.target.id === 'article-modal') closeModal(); });
     document.getElementById('admin-login-modal')?.addEventListener('click', e => { if (e.target.id === 'admin-login-modal') closeAdminLogin(); });
     document.getElementById('item-editor-modal')?.addEventListener('click', e => { if (e.target.id === 'item-editor-modal') closeItemEditor(); });
   </script>

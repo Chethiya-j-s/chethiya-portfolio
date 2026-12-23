@@ -30,6 +30,20 @@ function sanitizeFolderPath(rawFolder) {
   return cleaned || 'general';
 }
 
+async function signCloudinaryParams(params, apiSecret) {
+  const sorted = Object.keys(params)
+    .filter(k => params[k] !== undefined && params[k] !== null && params[k] !== '')
+    .sort()
+    .map(k => `${k}=${params[k]}`)
+    .join('&');
+
+  const strToSign = `${sorted}${apiSecret}`;
+  const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
+  return Array.from(new Uint8Array(hashBuffer))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 export function extractCloudinaryInfo(url) {
   if (!url || typeof url !== 'string' || !url.includes('res.cloudinary.com')) return null;
   try {
@@ -71,11 +85,12 @@ export async function deleteUrlsFromCloudinary(urls, env) {
 
     try {
       const timestamp = Math.floor(Date.now() / 1000).toString();
-      const strToSign = `invalidate=true&public_id=${info.publicId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`;
-      const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
-      const signature = Array.from(new Uint8Array(hashBuffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('');
+      const params = {
+        invalidate: 'true',
+        public_id: info.publicId,
+        timestamp
+      };
+      const signature = await signCloudinaryParams(params, env.CLOUDINARY_API_SECRET);
 
       const formData = new FormData();
       formData.append('public_id', info.publicId);
@@ -123,6 +138,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const isVideo = mime.startsWith('video/') || /\.(mp4|webm)$/i.test(fileName);
+    const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(fileName);
     const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES;
     if (file.size > maxBytes) {
       return Response.json(
@@ -143,11 +159,7 @@ export async function onRequestPost({ request, env }) {
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const folder = `chethiya-portfolio/${subFolder}`;
-    const strToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const hashBuffer = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(strToSign));
-    const signature = Array.from(new Uint8Array(hashBuffer))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+    const signature = await signCloudinaryParams({ folder, timestamp }, apiSecret);
 
     const uploadData = new FormData();
     uploadData.append('file', file);
@@ -156,7 +168,8 @@ export async function onRequestPost({ request, env }) {
     uploadData.append('folder', folder);
     uploadData.append('signature', signature);
 
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
+    const endpointType = isPdf ? 'raw' : 'auto';
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${endpointType}/upload`, {
       method: 'POST',
       body: uploadData
     });
