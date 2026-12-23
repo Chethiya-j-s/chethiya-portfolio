@@ -162,7 +162,10 @@
         <div><label class="text-xs text-slate-400 block mb-1">Short Summary</label><textarea id="item-summary" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
         <div><label class="text-xs text-slate-400 block mb-1">Full Story</label><textarea id="item-content" rows="5" required class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white"></textarea></div>
         <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5"><label class="text-xs text-amber-300 font-medium block">Photos</label><input type="file" id="item-image-file" accept="image/*" multiple onchange="handleImageFilesSelected(event)" class="w-full text-xs text-slate-300" /><input type="hidden" id="item-image-url" /><div id="existing-images-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div></div>
-        <div><label class="text-xs text-slate-400 block mb-1">Link</label><input type="url" id="item-link" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
+        <div class="space-y-2.5">
+          <div><label class="text-xs text-slate-400 block mb-1">Link</label><input type="url" id="item-link" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
+          <div><label class="text-xs text-slate-400 block mb-1">Button Text (optional)</label><input type="text" id="item-link-label" placeholder="e.g. Watch Performance / View Post" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white" /></div>
+        </div>
         <button type="submit" id="save-item-btn" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-semibold">Publish Entry</button>
       </form>
     </div>

@@ -131,6 +131,13 @@ function getCategoryAccent(category = '', fallbackAccent = '') {
   return 'rose';
 }
 
+function getDefaultLinkLabel(category = '') {
+  const key = String(category || '').toLowerCase();
+  if (key.includes('sport')) return 'View Highlight';
+  if (key.includes('creative')) return 'View Link';
+  return 'View Project / Certificate';
+}
+
 // --- Date Picker, Formatting & Sorting Helpers ---
 function detectDateModeFromValue(val = '') {
   const raw = String(val || '').trim();
@@ -1439,6 +1446,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
   if (fileInput) fileInput.value = '';
   editorPendingFiles.forEach(p => URL.revokeObjectURL(p.previewUrl));
   editorPendingFiles = [];
+  const linkLabelEl = document.getElementById('item-link-label');
 
   if (editId) {
     const item = loadedItems.find(i => String(i.id) === String(editId));
@@ -1453,6 +1461,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-content').value = item.content || '';
     document.getElementById('item-image-url').value = item.image_url || '';
     document.getElementById('item-link').value = item.link || '';
+    if (linkLabelEl) linkLabelEl.value = item.link_label || '';
     editorExistingImages = parseItemImages(item.image_url);
   } else {
     heading.textContent = 'Add New Entry';
@@ -1465,6 +1474,7 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-content').value = '';
     document.getElementById('item-image-url').value = '';
     document.getElementById('item-link').value = '';
+    if (linkLabelEl) linkLabelEl.value = '';
     editorExistingImages = [];
   }
 
@@ -1499,6 +1509,7 @@ async function savePortfolioItem(e) {
     }
 
     const storedImageValue = finalImages.length === 0 ? '' : finalImages.length === 1 ? finalImages[0] : JSON.stringify(finalImages);
+    const linkLabelValue = (document.getElementById('item-link-label')?.value || '').trim();
     const payload = {
       id: document.getElementById('item-id').value || null,
       category: document.getElementById('item-category').value,
@@ -1507,7 +1518,8 @@ async function savePortfolioItem(e) {
       summary: document.getElementById('item-summary').value,
       content: document.getElementById('item-content').value,
       image_url: storedImageValue,
-      link: document.getElementById('item-link').value
+      link: document.getElementById('item-link').value,
+      link_label: linkLabelValue
     };
 
     const res = await fetch('/api/items', {
@@ -1682,8 +1694,15 @@ function openModal(id, updateUrl = true) {
   }
 
   const linkWrap = document.getElementById('modal-link-wrap');
-  if (item.link && isSafeUrl(item.link)) { document.getElementById('modal-external-link').href = item.link; linkWrap.classList.remove('hidden'); }
-  else linkWrap.classList.add('hidden');
+  const linkBtn = document.getElementById('modal-external-link');
+  if (item.link && isSafeUrl(item.link) && linkBtn) {
+    const labelText = (item.link_label || '').trim() || getDefaultLinkLabel(item.category);
+    linkBtn.href = item.link;
+    linkBtn.textContent = `${labelText} ↗`;
+    linkWrap.classList.remove('hidden');
+  } else {
+    linkWrap?.classList.add('hidden');
+  }
 
   const modal = document.getElementById('article-modal');
   modal.classList.remove('hidden');
