@@ -442,6 +442,7 @@
       .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
       .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
 
+    // 3. Replayable Fade + Lift for Below-the-Fold Sections
     document.querySelectorAll('.scroll-fade').forEach((section) => {
       gsap.fromTo(
         section,
@@ -455,44 +456,59 @@
           scrollTrigger: {
             trigger: section,
             start: 'top 88%',
-            once: true
+            toggleActions: 'restart none none reset'
           }
         }
       );
     });
 
-    // Sequential Reel-Swipe Transitions: Academics (1) -> Sports (2) -> Creative (3)
+    // 4. Sequential Reel-Swipe Transitions (replayable on scroll up & down)
     function animateCardsSwipe(grid, order) {
       if (!grid || !grid.children.length) return;
       const cards = Array.from(grid.children);
       cards.forEach((c) => c.classList.add('seq-card'));
 
       const fromTop = order % 2 === 1;
-      gsap.killTweensOf(cards);
-      gsap.fromTo(
-        cards,
-        {
-          clipPath: fromTop ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)',
-          y: fromTop ? -44 : 44,
-          scale: 0.96,
-          opacity: 0
-        },
-        {
-          clipPath: 'inset(0% 0% 0% 0%)',
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 0.68,
-          stagger: 0.08,
-          ease: 'expo.out',
-          clearProps: 'transform,clip-path,opacity',
-          scrollTrigger: {
-            trigger: grid.closest('.seq-section') || grid,
-            start: 'top 82%',
-            once: true
-          }
+      const sectionEl = grid.closest('.seq-section') || grid;
+
+      if (grid._swipeTrigger) {
+        grid._swipeTrigger.kill();
+      }
+
+      gsap.set(cards, {
+        clipPath: fromTop ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)',
+        y: fromTop ? -44 : 44,
+        scale: 0.96,
+        opacity: 0
+      });
+
+      const tl = gsap.timeline({ paused: true });
+      tl.to(cards, {
+        clipPath: 'inset(0% 0% 0% 0%)',
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.68,
+        stagger: 0.08,
+        ease: 'expo.out',
+        clearProps: 'transform,clip-path,opacity'
+      });
+
+      grid._swipeTrigger = ScrollTrigger.create({
+        trigger: sectionEl,
+        start: 'top 82%',
+        onEnter: () => tl.restart(),
+        onEnterBack: () => tl.restart(),
+        onLeaveBack: () => {
+          tl.pause(0);
+          gsap.set(cards, {
+            clipPath: fromTop ? 'inset(0% 0% 100% 0%)' : 'inset(100% 0% 0% 0%)',
+            y: fromTop ? -44 : 44,
+            scale: 0.96,
+            opacity: 0
+          });
         }
-      );
+      });
     }
 
     document.querySelectorAll('.seq-section').forEach((section) => {
@@ -512,7 +528,7 @@
             scrollTrigger: {
               trigger: section,
               start: 'top 86%',
-              once: true
+              toggleActions: 'restart none none reset'
             }
           }
         );
