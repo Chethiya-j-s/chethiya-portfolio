@@ -39,11 +39,22 @@
         'center center',
         'center top',
         'center 25%',
+        'center 75%',
         'center bottom',
         'left center',
         'right center'
       ]);
       return allowed.has(val) ? val : 'center center';
+    }
+    function getOptimizedImageUrl(url = '', width = 800) {
+      const safe = String(url || '').trim();
+      if (!safe || !safe.includes('res.cloudinary.com') || !safe.includes('/image/upload/')) {
+        return safe;
+      }
+      if (/\/image\/upload\/[^/]*(?:w_|q_auto|f_auto)/.test(safe)) {
+        return safe;
+      }
+      return safe.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width}/`);
     }
     function parsePostLinks(item = {}) {
       const raw = item.links_json ?? item.links ?? '';
@@ -136,7 +147,7 @@
             </div>
             <div class="relative w-full flex-1 min-h-0 flex items-center justify-center rounded-2xl overflow-hidden bg-black/60 border border-white/15">
               <button type="button" id="post-lb-prev" onclick="stepPostLightbox(-1)" aria-label="Previous photo" class="hidden left-3 sm:left-4 absolute z-10 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-white hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-lg transition">‹</button>
-              <img id="post-lb-img" src="" alt="" class="max-h-[74vh] max-w-full object-contain transition duration-200" />
+              <img id="post-lb-img" src="" decoding="async" alt="" class="max-h-[74vh] max-w-full object-contain transition duration-200" />
               <button type="button" id="post-lb-next" onclick="stepPostLightbox(1)" aria-label="Next photo" class="hidden right-3 sm:right-4 absolute z-10 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-white hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-lg transition">›</button>
             </div>
             <div id="post-lb-thumbs" class="flex items-center gap-2 overflow-x-auto max-w-full py-1 px-1"></div>
@@ -171,7 +182,7 @@
       const origLink = document.getElementById('post-lb-original-link');
       const thumbs = document.getElementById('post-lb-thumbs');
 
-      if (img) img.src = src;
+      if (img) img.src = getOptimizedImageUrl(src, 1400);
       if (counter) counter.textContent = `${postLightboxIndex + 1} / ${postLightboxImages.length}`;
       if (origLink) origLink.href = src;
 
@@ -182,7 +193,7 @@
       if (thumbs) {
         thumbs.innerHTML = many ? postLightboxImages.map((url, idx) => `
           <button type="button" onclick="setPostLightboxIndex(${idx})" class="w-14 h-10 rounded-lg overflow-hidden border shrink-0 transition ${idx === postLightboxIndex ? 'border-white ring-2 ring-white/40 scale-105' : 'border-white/15 opacity-60 hover:opacity-100'}">
-            <img src="${escapeHtml(url)}" alt="" class="w-full h-full object-cover" />
+            <img src="${escapeHtml(getOptimizedImageUrl(url, 160))}" loading="lazy" decoding="async" alt="" class="w-full h-full object-cover" />
           </button>
         `).join('') : '';
       }
@@ -201,6 +212,10 @@
     function closePostLightbox() {
       const overlay = document.getElementById('post-lightbox');
       if (!overlay) return;
+      const img = document.getElementById('post-lb-img');
+      if (img) img.src = '';
+      const thumbs = document.getElementById('post-lb-thumbs');
+      if (thumbs) thumbs.innerHTML = '';
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
       document.body.style.overflow = '';
@@ -241,7 +256,7 @@
           <div class="mt-8 pt-6 border-t border-white/10">
             <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3.5">Photo Gallery</p>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              ${images.slice(1).map((url, idx) => `<button type="button" onclick="openPostLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50 cursor-zoom-in"><img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></button>`).join('')}
+              ${images.slice(1).map((url, idx) => `<button type="button" onclick="openPostLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-black/50 cursor-zoom-in"><img src="${escapeHtml(getOptimizedImageUrl(url, 500))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" /></button>`).join('')}
             </div>
           </div>
         ` : '';
@@ -276,7 +291,7 @@
             <span class="px-3 py-1 rounded-full text-xs font-medium border ${theme.badge}">${escapeHtml(item.category)}</span>
             <span class="text-xs text-slate-400">${escapeHtml(dateLabel)}</span>
           </div>
-          ${coverImg ? `<button type="button" onclick="openPostLightbox(0)" class="block w-full mb-8 rounded-2xl overflow-hidden border border-white/10 cursor-zoom-in group bg-black/40"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full max-h-96 object-cover group-hover:scale-[1.02] transition duration-300"></button>` : ''}
+          ${coverImg ? `<button type="button" onclick="openPostLightbox(0)" class="block w-full mb-8 rounded-2xl overflow-hidden border border-white/10 cursor-zoom-in group bg-black/40"><img src="${escapeHtml(getOptimizedImageUrl(coverImg, 1100))}" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full max-h-96 object-cover group-hover:scale-[1.02] transition duration-300"></button>` : ''}
           <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${escapeHtml(item.title)}</h1>
           <div class="text-slate-200 text-base leading-relaxed space-y-4 whitespace-pre-line">${escapeHtml(item.content || item.summary)}</div>
           ${galleryHtml}
