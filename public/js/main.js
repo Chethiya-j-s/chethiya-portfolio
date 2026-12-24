@@ -118,6 +118,7 @@ function isSafeObjectPosition(pos = '') {
     'center center',
     'center top',
     'center 25%',
+    'center 75%',
     'center bottom',
     'left center',
     'right center'
@@ -129,6 +130,17 @@ function isVideoUrl(url = '') {
   const trimmed = String(url || '').trim();
   if (!trimmed) return false;
   return /\/video\/upload\//i.test(trimmed) || /\.(mp4|webm)(?:[?#].*)?$/i.test(trimmed);
+}
+
+function getOptimizedImageUrl(url = '', width = 800) {
+  const safe = String(url || '').trim();
+  if (!safe || !safe.includes('res.cloudinary.com') || !safe.includes('/image/upload/')) {
+    return safe;
+  }
+  if (/\/image\/upload\/[^/]*(?:w_|q_auto|f_auto)/.test(safe)) {
+    return safe;
+  }
+  return safe.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width}/`);
 }
 
 function getHeroAvatarEl() {
@@ -628,7 +640,7 @@ function buildAvatarMediaHtml(url, alt, extraClass = '') {
   if (isVideoUrl(safeUrl)) {
     return `<video src="${escapeHtml(safeUrl)}" autoplay loop muted playsinline preload="metadata" aria-label="${escapeHtml(alt)}" class="avatar-media-video ${extraClass}"></video>`;
   }
-  return `<img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(alt)}" class="avatar-media-img ${extraClass}" />`;
+  return `<img src="${escapeHtml(getOptimizedImageUrl(safeUrl, 700))}" loading="lazy" decoding="async" alt="${escapeHtml(alt)}" class="avatar-media-img ${extraClass}" />`;
 }
 
 function renderHeroAvatarMedia(url) {
@@ -640,10 +652,10 @@ function renderHeroAvatarMedia(url) {
     if (isVideoUrl(finalUrl)) {
       mediaWrap.innerHTML = `<video id="hero-portrait" src="${escapeHtml(finalUrl)}" autoplay loop muted playsinline preload="metadata" aria-label="Chethiya Senarathna" class="avatar-media-video h-full w-auto"></video>`;
     } else {
-      mediaWrap.innerHTML = `<img id="hero-portrait" src="${escapeHtml(finalUrl)}" alt="Chethiya Senarathna" class="hero-portrait-img avatar-media-img h-full w-auto object-contain object-bottom" />`;
+      mediaWrap.innerHTML = `<img id="hero-portrait" src="${escapeHtml(getOptimizedImageUrl(finalUrl, 1000))}" decoding="async" alt="Chethiya Senarathna" class="hero-portrait-img avatar-media-img h-full w-auto object-contain object-bottom" />`;
     }
   } else if (existingEl && existingEl.tagName === 'IMG' && !isVideoUrl(finalUrl)) {
-    existingEl.src = finalUrl;
+    existingEl.src = getOptimizedImageUrl(finalUrl, 1000);
   }
 
   const resetBtn = document.getElementById('hero-avatar-reset-btn');
@@ -891,7 +903,7 @@ function renderAvatarsEditorList() {
     const previewHtml = url
       ? (isVideoUrl(url)
           ? `<video src="${escapeHtml(url)}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`
-          : `<img src="${escapeHtml(url)}" alt="${escapeHtml(meta.label)}" class="w-full h-full object-contain object-bottom" />`)
+          : `<img src="${escapeHtml(getOptimizedImageUrl(url, 320))}" loading="lazy" decoding="async" alt="${escapeHtml(meta.label)}" class="w-full h-full object-contain object-bottom" />`)
       : `<span class="text-[11px] text-slate-500 font-medium">No media yet</span>`;
 
     const actionBtn = url ? (
@@ -1337,7 +1349,7 @@ function renderEditorImagesPreview() {
   if (allItems.length === 0) { wrap.innerHTML = ''; return; }
   wrap.innerHTML = allItems.map((item, globalIdx) => `
     <div class="relative rounded-xl overflow-hidden border ${globalIdx === 0 ? 'border-cyan-400 ring-2 ring-cyan-400/30' : 'border-white/15'} aspect-square group bg-slate-900">
-      <img src="${escapeHtml(item.src)}" class="w-full h-full object-cover" />
+      <img src="${escapeHtml(item.type === 'existing' ? getOptimizedImageUrl(item.src, 240) : item.src)}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
       ${globalIdx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[9px] font-bold">COVER</span>` : `<button type="button" onclick="setAsCoverItem('${item.type}', ${item.index})" class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[9px] hover:bg-cyan-400 hover:text-slate-950 transition">★ Cover</button>`}
       <button type="button" onclick="removeEditorItem('${item.type}', ${item.index})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/90 text-white text-[10px] flex items-center justify-center">✕</button>
     </div>
@@ -1445,7 +1457,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
       <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
         ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
         <div>
-          ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(coverImg)}" alt="${escapeHtml(item.title)}" onerror="this.closest('div')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
+          ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(getOptimizedImageUrl(coverImg, 600))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('div')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
             <span class="text-[11px] text-slate-400 truncate">${escapeHtml(dateLabel)}</span>
@@ -1669,7 +1681,7 @@ function openLightbox(images = [], startIndex = 0) {
         </div>
         <div class="relative w-full flex-1 min-h-0 flex items-center justify-center rounded-2xl overflow-hidden bg-black/60 border border-white/15">
           <button type="button" id="lightbox-prev-btn" onclick="stepLightbox(-1)" aria-label="Previous photo" class="hidden left-3 sm:left-4 absolute z-10 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-white hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-lg transition">‹</button>
-          <img id="lightbox-img" src="" alt="" class="max-h-[74vh] max-w-full object-contain transition duration-200" />
+          <img id="lightbox-img" src="" decoding="async" alt="" class="max-h-[74vh] max-w-full object-contain transition duration-200" />
           <button type="button" id="lightbox-next-btn" onclick="stepLightbox(1)" aria-label="Next photo" class="hidden right-3 sm:right-4 absolute z-10 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-white hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-lg transition">›</button>
         </div>
         <div id="lightbox-thumbs" class="flex items-center gap-2 overflow-x-auto max-w-full py-1 px-1"></div>
@@ -1703,7 +1715,7 @@ function renderLightboxFrame() {
   const origLink = document.getElementById('lightbox-original-link');
   const thumbs = document.getElementById('lightbox-thumbs');
 
-  if (img) img.src = src;
+  if (img) img.src = getOptimizedImageUrl(src, 1400);
   if (counter) counter.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
   if (origLink) origLink.href = src;
 
@@ -1714,7 +1726,7 @@ function renderLightboxFrame() {
   if (thumbs) {
     thumbs.innerHTML = hasMany ? lightboxImages.map((url, idx) => `
       <button type="button" onclick="setLightboxIndex(${idx})" class="w-14 h-10 rounded-lg overflow-hidden border shrink-0 transition ${idx === lightboxIndex ? 'border-white ring-2 ring-white/40 scale-105' : 'border-white/15 opacity-60 hover:opacity-100'}">
-        <img src="${escapeHtml(url)}" alt="" class="w-full h-full object-cover" />
+        <img src="${escapeHtml(getOptimizedImageUrl(url, 160))}" loading="lazy" decoding="async" alt="" class="w-full h-full object-cover" />
       </button>
     `).join('') : '';
   }
@@ -1733,6 +1745,10 @@ function stepLightbox(delta) {
 function closeLightbox() {
   const overlay = document.getElementById('portfolio-lightbox');
   if (!overlay) return;
+  const img = document.getElementById('lightbox-img');
+  if (img) img.src = '';
+  const thumbs = document.getElementById('lightbox-thumbs');
+  if (thumbs) thumbs.innerHTML = '';
   overlay.classList.add('hidden');
   overlay.classList.remove('flex');
 }
@@ -1759,7 +1775,9 @@ function openModal(id, updateUrl = true) {
   const imgWrap = document.getElementById('modal-image-wrap');
   const modalImg = document.getElementById('modal-image');
   if (images.length > 0 && imgWrap && modalImg) {
-    modalImg.src = images[0];
+    modalImg.src = getOptimizedImageUrl(images[0], 1000);
+    modalImg.loading = 'eager';
+    modalImg.decoding = 'async';
     modalImg.alt = item.title || '';
     modalImg.style.objectPosition = coverPos;
     modalImg.onerror = () => imgWrap.classList.add('hidden');
@@ -1776,11 +1794,12 @@ function openModal(id, updateUrl = true) {
     if (images.length > 1) {
       galleryGrid.innerHTML = images.slice(1).map((url, idx) => `
         <button type="button" onclick="openCurrentModalLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900 cursor-zoom-in">
-          <img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          <img src="${escapeHtml(getOptimizedImageUrl(url, 480))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
         </button>
       `).join('');
       galleryWrap.classList.remove('hidden');
     } else {
+      galleryGrid.innerHTML = '';
       galleryWrap.classList.add('hidden');
     }
   }
@@ -1812,6 +1831,10 @@ function closeModal(updateUrl = true) {
   closeLightbox();
   const modal = document.getElementById('article-modal');
   if (!modal) return;
+  const modalImg = document.getElementById('modal-image');
+  if (modalImg) modalImg.src = '';
+  const galleryGrid = document.getElementById('modal-gallery-grid');
+  if (galleryGrid) galleryGrid.innerHTML = '';
   modal.classList.add('hidden');
   modal.classList.remove('flex');
   document.body.style.overflow = '';
