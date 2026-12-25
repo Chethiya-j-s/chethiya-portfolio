@@ -5,6 +5,24 @@ const PROTECTED_URLS = new Set([
   'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png'
 ]);
 
+function escapeLikePattern(value) {
+  return String(value || '').replace(/[\\%_]/g, '\\$&');
+}
+
+function parsePerspectivesSafe(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 function extractProfileMediaUrls(row) {
   const urls = new Set();
   if (!row || typeof row !== 'object') return urls;
@@ -19,18 +37,8 @@ function extractProfileMediaUrls(row) {
   pushUrl(row.avatar_url);
   pushUrl(row.cv_url);
 
-  let parsed = null;
-  if (typeof row.perspectives === 'string' && row.perspectives.trim()) {
-    try {
-      parsed = JSON.parse(row.perspectives);
-    } catch {
-      parsed = null;
-    }
-  } else if (row.perspectives && typeof row.perspectives === 'object') {
-    parsed = row.perspectives;
-  }
-
-  if (parsed && typeof parsed === 'object') {
+  const parsed = parsePerspectivesSafe(row.perspectives);
+  if (parsed) {
     if (parsed.avatars && typeof parsed.avatars === 'object') {
       Object.values(parsed.avatars).forEach(pushUrl);
     }
@@ -44,22 +52,27 @@ function extractProfileMediaUrls(row) {
 
 async function isReferencedInItems(env, url) {
   try {
+    const pattern = `%${escapeLikePattern(url)}%`;
     const { results } = await env.DB
-      .prepare('SELECT image_url FROM items WHERE image_url LIKE ?')
-      .bind(`%${url}%`)
+      .prepare("SELECT image_url FROM items WHERE image_url LIKE ? ESCAPE '\\'")
+      .bind(pattern)
       .all();
     return (results || []).some(r => String(r.image_url || '').includes(url));
   } catch {
-    return false;
+    // Fail safe: if lookup errors, avoid deleting a potentially active asset
+    return true;
   }
 }
 
 export async function onRequestGet({ env }) {
   try {
     const row = await env.DB.prepare('SELECT * FROM profile WHERE id = 1').first();
-    return Response.json(row || {});
+    return Response.json(row || {}, {
+      headers: { 'Cache-Control': 'no-store' }
+    });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('GET /api/profile error:', err);
+    return Response.json({ error: 'Failed to load profile' }, { status: 500 });
   }
 }
 
@@ -76,7 +89,7 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
     }
 
-    if (!p || typeof p !== 'object') {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) {
       return Response.json({ error: 'Invalid profile payload' }, { status: 400 });
     }
 
@@ -84,9 +97,13 @@ export async function onRequestPost({ request, env }) {
       'SELECT avatar_url, cv_url, perspectives FROM profile WHERE id = 1'
     ).first();
 
-    const perspectivesStr = typeof p.perspectives === 'string'
-      ? p.perspectives
-      : (p.perspectives ? JSON.stringify(p.perspectives) : '');
+    let perspectivesStr = '';
+    if (typeof p.perspectives === 'string') {
+      const trimmed = p.perspectives.trim();
+      perspectivesStr = parsePerspectivesSafe(trimmed) ? trimmed : (existing?.perspectives || '');
+    } else if (p.perspectives && typeof p.perspectives === 'object') {
+      perspectivesStr = JSON.stringify(p.perspectives);
+    }
 
     await env.DB.prepare(`
       INSERT INTO profile (
@@ -115,10 +132,25 @@ export async function onRequestPost({ request, env }) {
         linkedin = excluded.linkedin,
         perspectives = excluded.perspectives
     `).bind(
-      p.avatar_url || '', p.cv_url || '', p.badge || '', p.name || '', p.bio || '', p.location || '',
-      p.stat1_val || '', p.stat1_lbl || '', p.stat2_val || '', p.stat2_lbl || '', p.stat3_val || '', p.stat3_lbl || '',
-      p.academics_desc || '', p.sports_desc || '', p.creative_desc || '',
-      p.email || '', p.github || '', p.linkedin || '', perspectivesStr
+      String(p.avatar_url || '').trim(),
+      String(p.cv_url || '').trim(),
+      String(p.badge || '').trim(),
+      String(p.name || '').trim(),
+      String(p.bio || '').trim(),
+      String(p.location || '').trim(),
+      String(p.stat1_val || '').trim(),
+      String(p.stat1_lbl || '').trim(),
+      String(p.stat2_val || '').trim(),
+      String(p.stat2_lbl || '').trim(),
+      String(p.stat3_val || '').trim(),
+      String(p.stat3_lbl || '').trim(),
+      String(p.academics_desc || '').trim(),
+      String(p.sports_desc || '').trim(),
+      String(p.creative_desc || '').trim(),
+      String(p.email || '').trim(),
+      String(p.github || '').trim(),
+      String(p.linkedin || '').trim(),
+      perspectivesStr
     ).run();
 
     // Cleanup removed Cloudinary assets only after D1 write succeeds
@@ -141,7 +173,7 @@ export async function onRequestPost({ request, env }) {
       try {
         await deleteUrlsFromCloudinary(urlsToDelete, env);
       } catch (err) {
-        cleanupWarning = err.message || 'Cloudinary cleanup failed';
+        cleanupWarning = err?.message || 'Cloudinary cleanup failed';
       }
     }
 
@@ -152,6 +184,7 @@ export async function onRequestPost({ request, env }) {
       ...(cleanupWarning ? { cleanup_warning: cleanupWarning } : {})
     });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('POST /api/profile error:', err);
+    return Response.json({ error: 'Failed to save profile' }, { status: 500 });
   }
 }

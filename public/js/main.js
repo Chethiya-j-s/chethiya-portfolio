@@ -14,6 +14,10 @@ let lightboxTouchStartX = 0;
 
 const DEFAULT_HERO_AVATAR = 'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png';
 const HERO_HUD_STORAGE_KEY = 'cjs_hero_hud_v1';
+const PREFERS_REDUCED_MOTION = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DEFAULT_HERO_HUD = {
   greeting: "Hi, I'm",
@@ -509,6 +513,11 @@ function animateHeroStatsCountUp(grid) {
     if (Number.isNaN(target)) return;
     const decimals = parseInt(el.dataset.decimals || '0', 10);
 
+    if (PREFERS_REDUCED_MOTION()) {
+      el.textContent = decimals > 0 ? target.toFixed(decimals) : String(Math.round(target));
+      return;
+    }
+
     if (typeof gsap !== 'undefined') {
       const counter = { val: 0 };
       gsap.killTweensOf(counter);
@@ -563,7 +572,9 @@ function renderHeroStatsFromBento(shouldAnimate = true) {
       const decimals = numStr.includes('.') ? numStr.split('.')[1].length : 0;
       const prefix = escapeHtml(rawVal.slice(0, numMatch.index));
       const suffix = escapeHtml(rawVal.slice(numMatch.index + numStr.length));
-      const initNum = decimals > 0 ? (0).toFixed(decimals) : '0';
+      const initNum = PREFERS_REDUCED_MOTION()
+        ? numStr
+        : (decimals > 0 ? (0).toFixed(decimals) : '0');
       valHtml = `${prefix}<span class="hero-stat-num" data-target="${escapeHtml(numStr)}" data-decimals="${decimals}">${initNum}</span>${suffix}`;
     }
 
@@ -768,10 +779,13 @@ function renderFloatingSocialDock() {
 
   adjustMobileAvatarSize(links ? links.length : 0);
 
-  if (v1Dock && Array.isArray(links) && links.length > 0) {
+  const safeLinks = Array.isArray(links)
+    ? links.filter(l => l && l.label && l.url && isSafeUrl(l.url))
+    : [];
+
+  if (v1Dock && safeLinks.length > 0) {
     const frag = document.createDocumentFragment();
-    links.forEach(l => {
-      if (!l || !l.label || !l.url || !/^(https?:\/\/|mailto:)/i.test(l.url.trim())) return;
+    safeLinks.forEach(l => {
       const a = document.createElement('a');
       a.href = l.url.trim();
       a.target = '_blank';
@@ -780,13 +794,11 @@ function renderFloatingSocialDock() {
       a.textContent = l.label.trim();
       frag.appendChild(a);
     });
-    if (frag.childNodes.length > 0) {
-      v1Dock.innerHTML = '';
-      v1Dock.appendChild(frag);
-    }
+    v1Dock.innerHTML = '';
+    v1Dock.appendChild(frag);
   }
 
-  if (!links || links.length === 0) {
+  if (safeLinks.length === 0) {
     if (desktopDock) desktopDock.style.display = 'none';
     if (mobileDock) mobileDock.style.display = 'none';
     return;
@@ -794,7 +806,7 @@ function renderFloatingSocialDock() {
 
   if (desktopDock) {
     desktopDock.style.display = '';
-    desktopDock.innerHTML = links.map(l => {
+    desktopDock.innerHTML = safeLinks.map(l => {
       const icon = getSocialPlatformIcon(l.label, l.url);
       return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)}" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200 relative group">${icon.svg}</a>`;
     }).join('');
@@ -802,16 +814,20 @@ function renderFloatingSocialDock() {
 
   if (mobileDock) {
     mobileDock.style.display = '';
-    mobileDock.innerHTML = links.map(l => {
+    mobileDock.innerHTML = safeLinks.map(l => {
       const icon = getSocialPlatformIcon(l.label, l.url);
       return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)}" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 ${icon.color} transition-all duration-200">${icon.svg}</a>`;
     }).join('');
   }
 }
 
+let dockResizeTimer = null;
 window.addEventListener('resize', () => {
-  const { links } = getBentoData();
-  adjustMobileAvatarSize(links ? links.length : 0);
+  clearTimeout(dockResizeTimer);
+  dockResizeTimer = setTimeout(() => {
+    const { links } = getBentoData();
+    adjustMobileAvatarSize(links ? links.length : 0);
+  }, 120);
 });
 
 function renderPerspectivesBento() {
@@ -877,7 +893,7 @@ function renderPerspectivesBento() {
       const targetEl = document.querySelector(targetSel);
       if (!targetEl) return;
       e.preventDefault();
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      targetEl.scrollIntoView({ behavior: PREFERS_REDUCED_MOTION() ? 'auto' : 'smooth', block: 'start' });
       history.replaceState(null, '', targetSel);
       if (typeof window.settleSeqSection === 'function') {
         setTimeout(() => window.settleSeqSection(targetEl), 550);
@@ -1231,7 +1247,7 @@ async function resetAvatarForSlot(slotKey, clearToEmpty = false) {
   if (!meta) return;
 
   const actionLabel = clearToEmpty ? 'Delete' : 'Reset';
-  if (!confirm(`${actionLabel} ${meta.label}? Any custom uploaded file will be deleted from Cloudinary.`)) return;
+  if (!confirm(`${actionLabel} ${meta.label}? Any custom uploaded file will be deleted from storage.`)) return;
 
   uploadingAvatarSlots.add(slotKey);
   renderAllAvatarSlots();
@@ -1274,6 +1290,8 @@ async function uploadProfileAvatar(event) {
 async function saveProfileChanges(e) {
   e.preventDefault();
   const btn = document.getElementById('save-profile-btn');
+  const prevText = btn.textContent;
+  btn.disabled = true;
   btn.textContent = 'Saving...';
 
   try {
@@ -1311,7 +1329,8 @@ async function saveProfileChanges(e) {
   } catch (err) {
     alert(err.message);
   } finally {
-    btn.textContent = 'Save All Changes';
+    btn.disabled = false;
+    btn.textContent = prevText || 'Save All Changes';
   }
 }
 
@@ -1393,23 +1412,29 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
 
   const fetchLimit = category === 'all' ? limit : Math.max(limit * 5, 150);
   let items = [];
+  let apiFailed = false;
   try {
     const res = await fetch(`/api/items?limit=${fetchLimit}`);
     if (!res.ok) throw new Error('API error');
     const data = await res.json();
     items = data.items || [];
-    if (category !== 'all') {
-      const allowed = category.toLowerCase().split(',').map(c => c.trim());
-      items = items.filter(i => allowed.includes(String(i.category || '').toLowerCase()));
-    }
-    const sortDir = options.sortOrder === 'asc' ? 'asc' : 'desc';
-    items = sortItemsByEntryDate(items, sortDir);
-    items = items.slice(0, limit);
-  } catch { items = []; }
+  } catch {
+    apiFailed = true;
+    items = loadedItems;
+  }
 
-  const byId = new Map(loadedItems.map(i => [String(i.id), i]));
-  items.forEach(i => byId.set(String(i.id), i));
-  loadedItems = Array.from(byId.values());
+  if (category !== 'all') {
+    const allowed = category.toLowerCase().split(',').map(c => c.trim());
+    items = items.filter(i => allowed.includes(String(i.category || '').toLowerCase()));
+  }
+  const sortDir = options.sortOrder === 'asc' ? 'asc' : 'desc';
+  items = sortItemsByEntryDate(items, sortDir).slice(0, limit);
+
+  if (!apiFailed) {
+    const byId = new Map(loadedItems.map(i => [String(i.id), i]));
+    items.forEach(i => byId.set(String(i.id), i));
+    loadedItems = Array.from(byId.values());
+  }
 
   const isAdmin = Boolean(getAdminToken());
   const sectionAccent = colorStyles[options.accent] ? options.accent : '';
@@ -1487,6 +1512,11 @@ function bindSubpageGridReveal(gridId) {
     if (Array.isArray(grid._stBatch)) grid._stBatch.forEach(t => t.kill());
     grid._stBatch = [];
 
+    if (PREFERS_REDUCED_MOTION()) {
+      gsap.set(cards, { opacity: 1, y: 0, clearProps: 'transform' });
+      return;
+    }
+
     const foldY = window.innerHeight * 0.96;
     const visibleNow = [];
     const belowFold = [];
@@ -1500,9 +1530,8 @@ function bindSubpageGridReveal(gridId) {
       gsap.set(belowFold, { opacity: 0, y: 26 });
       const batch = ScrollTrigger.batch(belowFold, {
         start: 'top 93%',
-        onEnter: els => gsap.to(els, { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out', overwrite: true, clearProps: 'transform' }),
-        onEnterBack: els => gsap.to(els, { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: 'power2.out', overwrite: true, clearProps: 'transform' }),
-        onLeaveBack: els => { gsap.killTweensOf(els); gsap.set(els, { opacity: 0, y: 26 }); }
+        once: true,
+        onEnter: els => gsap.to(els, { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out', overwrite: true, clearProps: 'transform' })
       });
       grid._stBatch = Array.isArray(batch) ? batch : [batch];
     }
@@ -1511,17 +1540,21 @@ function bindSubpageGridReveal(gridId) {
 
   if (grid._revealObserver) grid._revealObserver.disconnect();
   let timer = null;
-  grid._revealObserver = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(runReveal, 30); });
+  grid._revealObserver = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(runReveal, 40); });
   grid._revealObserver.observe(grid, { childList: true });
   runReveal();
 }
 
 function initSubpageHeroAnimation() {
   if (typeof gsap === 'undefined') return;
-  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
   const titleEl = document.querySelector('.subpage-hero-title');
   const lineEl = document.querySelector('.subpage-hero-line');
   const filterEl = document.querySelector('.subpage-filters');
+  if (PREFERS_REDUCED_MOTION()) {
+    [titleEl, lineEl, filterEl].forEach(el => el && gsap.set(el, { opacity: 1, x: 0, y: 0, scaleX: 1 }));
+    return;
+  }
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
   if (titleEl) tl.fromTo(titleEl, { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.7 }, 0.05);
   if (lineEl) tl.fromTo(lineEl, { scaleX: 0 }, { scaleX: 1, duration: 0.65, transformOrigin: 'left center' }, 0.2);
   if (filterEl) tl.fromTo(filterEl, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.3);
@@ -1759,8 +1792,18 @@ function openCurrentModalLightbox(startIndex = 0) {
   openLightbox(images, startIndex);
 }
 
-function openModal(id, updateUrl = true) {
-  const item = loadedItems.find(i => String(i.id) === String(id));
+async function openModal(id, updateUrl = true) {
+  let item = loadedItems.find(i => String(i.id) === String(id));
+  if (!item) {
+    try {
+      const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`);
+      if (res.ok) {
+        const data = await res.json();
+        item = data.item || (Array.isArray(data.items) ? data.items[0] : null);
+        if (item) loadedItems.push(item);
+      }
+    } catch {}
+  }
   if (!item) return;
 
   currentPostId = item.id;
@@ -1768,7 +1811,7 @@ function openModal(id, updateUrl = true) {
   document.getElementById('modal-title').textContent = item.title;
   document.getElementById('modal-date').textContent = formatEntryDateLabel(item.date || '');
   document.getElementById('modal-body').textContent = item.content || item.summary;
-  document.getElementById('open-full-page-btn').href = `post.html?id=${item.id}`;
+  document.getElementById('open-full-page-btn').href = `post.html?id=${encodeURIComponent(item.id)}`;
 
   const images = parseItemImages(item.image_url);
   const coverPos = isSafeObjectPosition(item.cover_position);
@@ -1824,7 +1867,7 @@ function openModal(id, updateUrl = true) {
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   document.body.style.overflow = 'hidden';
-  if (updateUrl) history.pushState({ postId: item.id }, '', `?post=${item.id}`);
+  if (updateUrl) history.pushState({ postId: item.id }, '', `?post=${encodeURIComponent(item.id)}`);
 }
 
 function closeModal(updateUrl = true) {
@@ -1844,10 +1887,11 @@ function closeModal(updateUrl = true) {
 
 function copyPostLink() {
   if (!currentPostId) return;
-  navigator.clipboard?.writeText(`${window.location.origin}/post.html?id=${currentPostId}`);
+  navigator.clipboard?.writeText(`${window.location.origin}/post.html?id=${encodeURIComponent(currentPostId)}`);
   const btn = document.getElementById('copy-link-btn');
+  if (!btn) return;
   btn.textContent = 'Copied!';
-  setTimeout(() => btn.textContent = 'Copy Link', 2000);
+  setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
 }
 
 window.addEventListener('popstate', () => {

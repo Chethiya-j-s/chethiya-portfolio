@@ -256,7 +256,7 @@
       <div id="modal-body" class="text-slate-200 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line"></div>
       <div id="modal-gallery-wrap" class="hidden mt-6 pt-5 border-t border-white/10">
         <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Photo Gallery</p>
-        <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        <div id="modal-gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3" style="content-visibility: auto; contain-intrinsic-size: 240px;"></div>
       </div>
       <div id="modal-link-wrap" class="hidden mt-8 pt-4 border-t border-white/10 flex flex-wrap gap-2.5"></div>
     </div>
@@ -405,37 +405,54 @@
 
   <script>
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobileViewport = window.innerWidth < 1024;
 
     document.getElementById('article-modal')?.addEventListener('click', e => { if (e.target.id === 'article-modal') closeModal(); });
     document.getElementById('admin-login-modal')?.addEventListener('click', e => { if (e.target.id === 'admin-login-modal') closeAdminLogin(); });
     document.getElementById('profile-editor-modal')?.addEventListener('click', e => { if (e.target.id === 'profile-editor-modal') closeProfileEditor(); });
     document.getElementById('item-editor-modal')?.addEventListener('click', e => { if (e.target.id === 'item-editor-modal') closeItemEditor(); });
 
+    let pendingRefreshRaf = null;
+    function scheduleScrollTriggerRefresh() {
+      if (pendingRefreshRaf) return;
+      pendingRefreshRaf = requestAnimationFrame(() => {
+        pendingRefreshRaf = null;
+        ScrollTrigger.refresh();
+      });
+    }
+
     function initHeroScrollZoom() {
+      if (prefersReducedMotion || isMobileViewport) return;
+
       gsap.to('#hero-giant-word', {
-        scale: 1.22,
-        y: -50,
-        opacity: 0.72,
+        scale: 1.18,
+        y: -40,
+        opacity: 0.74,
         ease: 'none',
+        force3D: true,
         immediateRender: false,
         scrollTrigger: {
           trigger: '#hero-stage',
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.6
+          scrub: true
         }
       });
 
       gsap.to('#hero-portrait-wrap', {
-        scale: 1.08,
-        y: -25,
+        scale: 1.06,
+        y: -20,
         ease: 'none',
+        force3D: true,
         immediateRender: false,
         scrollTrigger: {
           trigger: '#hero-stage',
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.6
+          scrub: true
         }
       });
 
@@ -451,35 +468,39 @@
       });
     }
 
-    const introTl = gsap.timeline({
-      defaults: { ease: 'power3.out' },
-      onComplete: initHeroScrollZoom
-    });
+    if (prefersReducedMotion) {
+      initHeroScrollZoom();
+    } else {
+      const introTl = gsap.timeline({
+        defaults: { ease: 'power3.out', force3D: true },
+        onComplete: initHeroScrollZoom
+      });
 
-    gsap.set('#hero-giant-word', { opacity: 0, scale: 1.12, y: 15 });
-    gsap.set('#hero-portrait-wrap', { opacity: 0, y: 50, scale: 0.97 });
-    gsap.set('#hero-top-tag', { opacity: 0, y: -18 });
-    gsap.set('#hero-left-hud', { opacity: 0, x: -30 });
-    gsap.set('#hero-right-hud', { opacity: 0, x: 30 });
-    gsap.set('#v1-social-dock', { opacity: 0, y: 18 });
-    gsap.set('nav', { opacity: 0, y: -15 });
-    gsap.set('#scroll-hint', { opacity: 0, y: 10 });
+      gsap.set('#hero-giant-word', { opacity: 0, scale: 1.1, y: 12 });
+      gsap.set('#hero-portrait-wrap', { opacity: 0, y: 40, scale: 0.98 });
+      gsap.set('#hero-top-tag', { opacity: 0, y: -16 });
+      gsap.set('#hero-left-hud', { opacity: 0, x: -24 });
+      gsap.set('#hero-right-hud', { opacity: 0, x: 24 });
+      gsap.set('#v1-social-dock', { opacity: 0, y: 16 });
+      gsap.set('nav', { opacity: 0, y: -14 });
+      gsap.set('#scroll-hint', { opacity: 0, y: 10 });
 
-    introTl
-      .to('#hero-giant-word', { opacity: 1, scale: 1, y: 0, duration: 0.85 }, 0.05)
-      .to('#hero-portrait-wrap', { opacity: 1, y: 0, scale: 1, duration: 0.85 }, 0.15)
-      .to('#hero-top-tag', { opacity: 1, y: 0, duration: 0.65 }, 0.3)
-      .to('nav', { opacity: 1, y: 0, duration: 0.6 }, 0.35)
-      .to('#hero-left-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
-      .to('#hero-right-hud', { opacity: 1, x: 0, duration: 0.7 }, 0.45)
-      .add(() => {
-        const grid = document.getElementById('hero-stats-grid');
-        if (grid && typeof animateHeroStatsCountUp === 'function') {
-          animateHeroStatsCountUp(grid);
-        }
-      }, 0.5)
-      .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.6 }, 0.6)
-      .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.5 }, 0.8);
+      introTl
+        .to('#hero-giant-word', { opacity: 1, scale: 1, y: 0, duration: 0.75 }, 0.05)
+        .to('#hero-portrait-wrap', { opacity: 1, y: 0, scale: 1, duration: 0.75 }, 0.15)
+        .to('#hero-top-tag', { opacity: 1, y: 0, duration: 0.6 }, 0.28)
+        .to('nav', { opacity: 1, y: 0, duration: 0.55 }, 0.32)
+        .to('#hero-left-hud', { opacity: 1, x: 0, duration: 0.65 }, 0.42)
+        .to('#hero-right-hud', { opacity: 1, x: 0, duration: 0.65 }, 0.42)
+        .add(() => {
+          const grid = document.getElementById('hero-stats-grid');
+          if (grid && typeof animateHeroStatsCountUp === 'function') {
+            animateHeroStatsCountUp(grid);
+          }
+        }, 0.48)
+        .to('#v1-social-dock', { opacity: 1, y: 0, duration: 0.55 }, 0.58)
+        .to('#scroll-hint', { opacity: 1, y: 0, duration: 0.45 }, 0.75);
+    }
 
     loadProfileData();
 
@@ -510,32 +531,35 @@
       emptyLabel: 'No creative entries added yet.'
     });
 
-    // Compact Explore & mobile intro fade
+    // Compact Explore & intro fade (once only to prevent scroll thrashing)
     document.querySelectorAll('.scroll-fade').forEach((section) => {
+      if (prefersReducedMotion) {
+        gsap.set(section, { opacity: 1, y: 0 });
+        return;
+      }
       gsap.fromTo(
         section,
-        { y: 24, opacity: 0 },
+        { y: 20, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.6,
+          duration: 0.55,
           ease: 'power2.out',
           clearProps: 'transform',
           scrollTrigger: {
             trigger: section,
-            start: 'top 84%',
-            toggleActions: 'restart none none reset'
+            start: 'top 86%',
+            once: true
           }
         }
       );
     });
 
     // --- Zigzag Scroll Choreography Timing ---
-    const TITLE_START = 'top 76%';
-    const TITLE_END = 'top 44%';
-    const CARD_START_RATIO = 0.50;
+    const TITLE_START = 'top 78%';
+    const TITLE_END = 'top 46%';
+    const CARD_START_RATIO = 0.62;
     const CARD_START = `top ${Math.round(CARD_START_RATIO * 100)}%`;
-    const CARD_RESET = 'top 84%';
 
     function getGridAnimatedCards(grid) {
       return Array.from(grid.children).filter(el =>
@@ -551,31 +575,28 @@
       if (!cards.length) return;
 
       if (grid._cardTrigger) grid._cardTrigger.kill();
-      if (grid._resetTrigger) grid._resetTrigger.kill();
 
-      let isShown = false;
-
-      const hideCards = () => {
-        gsap.killTweensOf(cards);
-        gsap.set(cards, { transition: 'none', y: 40, opacity: 0, scale: 0.96 });
-        isShown = false;
-      };
+      if (prefersReducedMotion || grid._revealedOnce) {
+        gsap.set(cards, { opacity: 1, y: 0, scale: 1, clearProps: 'transform,transition' });
+        grid._revealedOnce = true;
+        return;
+      }
 
       const playIn = () => {
-        if (isShown) return;
-        isShown = true;
+        if (grid._revealedOnce) return;
+        grid._revealedOnce = true;
         gsap.killTweensOf(cards);
-        gsap.set(cards, { transition: 'none' });
         gsap.fromTo(
           cards,
-          { y: 40, opacity: 0, scale: 0.96 },
+          { y: 28, opacity: 0, scale: 0.98 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            duration: 0.68,
-            stagger: 0.1,
+            duration: 0.55,
+            stagger: 0.07,
             ease: 'power3.out',
+            force3D: true,
             overwrite: true,
             clearProps: 'transform,transition'
           }
@@ -585,24 +606,16 @@
       grid._forceShowCards = playIn;
 
       if (section.getBoundingClientRect().top <= window.innerHeight * CARD_START_RATIO) {
-        isShown = true;
-        gsap.set(cards, { opacity: 1, y: 0, scale: 1, clearProps: 'transform,transition' });
+        playIn();
       } else {
-        hideCards();
+        gsap.set(cards, { y: 28, opacity: 0, scale: 0.98 });
+        grid._cardTrigger = ScrollTrigger.create({
+          trigger: section,
+          start: CARD_START,
+          once: true,
+          onEnter: playIn
+        });
       }
-
-      grid._cardTrigger = ScrollTrigger.create({
-        trigger: section,
-        start: CARD_START,
-        onEnter: playIn,
-        onEnterBack: playIn
-      });
-
-      grid._resetTrigger = ScrollTrigger.create({
-        trigger: section,
-        start: CARD_RESET,
-        onLeaveBack: hideCards
-      });
     }
 
     window.settleSeqSection = function (section) {
@@ -611,7 +624,7 @@
       if (grid && typeof grid._forceShowCards === 'function') {
         grid._forceShowCards();
       }
-      ScrollTrigger.refresh();
+      scheduleScrollTriggerRefresh();
     };
 
     document.querySelectorAll('.seq-section').forEach((section) => {
@@ -622,33 +635,39 @@
       const avatarInner = section.querySelector('.seq-avatar-inner');
       const grid = section.querySelector('[id^="preview-"]');
 
-      const headerTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: TITLE_START,
-          end: TITLE_END,
-          scrub: 1.3
-        }
-      });
+      if (!prefersReducedMotion && !isMobileViewport) {
+        const headerTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: TITLE_START,
+            end: TITLE_END,
+            scrub: true
+          }
+        });
 
-      if (titleBlock) headerTl.fromTo(titleBlock, { x: 95 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: 'none' }, 0);
-      if (actionBlock) headerTl.fromTo(actionBlock, { x: -45 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 0.85, ease: 'none' }, 0.12);
-      if (line) headerTl.fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'none' }, 0.08);
-      if (avatarInner) headerTl.fromTo(avatarInner, { x: -55 * dir, opacity: 0, scale: 0.96 }, { x: 0, opacity: 1, scale: 1, duration: 1, ease: 'none' }, 0.04);
+        if (titleBlock) headerTl.fromTo(titleBlock, { x: 70 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 1, ease: 'none' }, 0);
+        if (actionBlock) headerTl.fromTo(actionBlock, { x: -35 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 0.85, ease: 'none' }, 0.12);
+        if (line) headerTl.fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'none' }, 0.08);
+        if (avatarInner) headerTl.fromTo(avatarInner, { x: -45 * dir, opacity: 0, scale: 0.97 }, { x: 0, opacity: 1, scale: 1, duration: 1, ease: 'none' }, 0.04);
+      }
 
       if (!grid) return;
+      let obsDebounce = null;
       const obs = new MutationObserver(() => {
-        animateSectionCards(grid, section);
-        ScrollTrigger.refresh();
+        clearTimeout(obsDebounce);
+        obsDebounce = setTimeout(() => {
+          animateSectionCards(grid, section);
+          scheduleScrollTriggerRefresh();
+        }, 60);
       });
       obs.observe(grid, { childList: true });
       animateSectionCards(grid, section);
     });
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => ScrollTrigger.refresh());
+      document.fonts.ready.then(scheduleScrollTriggerRefresh);
     }
-    window.addEventListener('load', () => ScrollTrigger.refresh());
+    window.addEventListener('load', scheduleScrollTriggerRefresh);
 
     let resizeTimer;
     let lastIsDesktop = window.innerWidth >= 1024;
@@ -674,14 +693,12 @@
         });
       }
 
-      if (typeof ScrollTrigger !== 'undefined') {
-        ScrollTrigger.refresh();
-      }
+      scheduleScrollTriggerRefresh();
     }
 
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(syncHeroLayoutOnResize, 120);
+      resizeTimer = setTimeout(syncHeroLayoutOnResize, 150);
     });
   </script>
 </body>

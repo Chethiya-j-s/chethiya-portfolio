@@ -53,7 +53,7 @@ function normalizeLinksJson(rawLinksJson, fallbackLink, fallbackLabel) {
   const cleanLink = String(fallbackLink || normalized[0]?.url || '').trim();
   const cleanLabel = String(fallbackLabel || normalized[0]?.label || '').trim();
 
-  if (normalized.length === 0 && cleanLink) {
+  if (normalized.length === 0 && cleanLink && /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(cleanLink)) {
     normalized.push({ label: cleanLabel, url: cleanLink });
   }
 
@@ -64,12 +64,25 @@ function normalizeLinksJson(rawLinksJson, fallbackLink, fallbackLabel) {
   };
 }
 
+async function runWithSchemaFallback(attempts) {
+  let lastErr;
+  for (const fn of attempts) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (!/no such column/i.test(err?.message || '')) throw err;
+    }
+  }
+  throw lastErr;
+}
+
 async function getReferencedImageUrls(env, excludeId = null) {
   const referenced = new Set();
-  const query = excludeId
+  const stmt = excludeId
     ? env.DB.prepare('SELECT image_url FROM items WHERE id != ?').bind(excludeId)
     : env.DB.prepare('SELECT image_url FROM items');
-  const { results } = await query.all();
+  const { results } = await stmt.all();
   for (const row of results || []) {
     for (const u of parseImageUrls(row.image_url)) {
       referenced.add(u);
@@ -109,14 +122,14 @@ async function cleanupUnreferencedUrls(env, candidateUrls, excludeId = null) {
     await deleteUrlsFromCloudinary(toDelete, env);
     return { cleaned: toDelete.length, warning: null };
   } catch (err) {
-    return { cleaned: 0, warning: err.message || 'Cloudinary cleanup failed' };
+    return { cleaned: 0, warning: err?.message || 'Cloudinary cleanup failed' };
   }
 }
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  const id = url.searchParams.get('id');
-  const category = url.searchParams.get('category');
+  const id = (url.searchParams.get('id') || '').trim();
+  const category = (url.searchParams.get('category') || '').trim();
   const parsedLimit = parseInt(url.searchParams.get('limit') || '50', 10);
   const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 200) : 50;
 
@@ -127,17 +140,15 @@ export async function onRequestGet({ request, env }) {
       return Response.json({ item });
     }
 
-    let stmt;
-    if (category && category !== 'all') {
-      stmt = env.DB.prepare('SELECT * FROM items WHERE LOWER(category) = LOWER(?) ORDER BY created_at DESC LIMIT ?').bind(category, limit);
-    } else {
-      stmt = env.DB.prepare('SELECT * FROM items ORDER BY created_at DESC LIMIT ?').bind(limit);
-    }
+    const stmt = (category && category.toLowerCase() !== 'all')
+      ? env.DB.prepare('SELECT * FROM items WHERE LOWER(category) = LOWER(?) ORDER BY created_at DESC LIMIT ?').bind(category, limit)
+      : env.DB.prepare('SELECT * FROM items ORDER BY created_at DESC LIMIT ?').bind(limit);
 
     const { results } = await stmt.all();
     return Response.json({ items: results || [] });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('GET /api/items error:', err);
+    return Response.json({ error: 'Failed to load items' }, { status: 500 });
   }
 }
 
@@ -155,72 +166,76 @@ export async function onRequestPost({ request, env }) {
     }
 
     const { id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date } = body || {};
+    const cleanCategory = String(category || '').trim();
+    const cleanTitle = String(title || '').trim();
+    const cleanSummary = String(summary || '').trim();
+    const cleanContent = String(content ?? cleanSummary).trim();
+
+    if (!cleanCategory || !cleanTitle || !cleanSummary) {
+      return Response.json({ error: 'Category, title, and summary are required' }, { status: 400 });
+    }
+
     const { link: cleanLink, linkLabel: cleanLabel, linksJson } = normalizeLinksJson(links_json, link, link_label);
     const coverPos = normalizeCoverPosition(cover_position);
+    const cleanImageUrl = typeof image_url === 'string'
+      ? image_url.trim()
+      : (Array.isArray(image_url) ? JSON.stringify(image_url) : '');
+    const cleanDate = String(date || '').trim();
 
-    let savedId = id || null;
+    let savedId = id ? String(id).trim() : null;
     let cleanupResult = { cleaned: 0, warning: null };
 
-    if (id) {
-      const existing = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
+    if (savedId) {
+      const existing = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(savedId).first();
+      if (!existing) {
+        return Response.json({ error: 'Item not found' }, { status: 404 });
+      }
 
-      try {
-        await env.DB.prepare(`
+      await runWithSchemaFallback([
+        () => env.DB.prepare(`
           UPDATE items
           SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, cover_position = ?, link = ?, link_label = ?, links_json = ?, date = ?
           WHERE id = ?
-        `).bind(category, title, summary, content, image_url || '', coverPos, cleanLink, cleanLabel, linksJson, date || '', id).run();
-      } catch (err) {
-        if (!/no such column/i.test(err.message || '')) throw err;
-        try {
-          await env.DB.prepare(`
-            UPDATE items
-            SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, links_json = ?, date = ?
-            WHERE id = ?
-          `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', id).run();
-        } catch (err2) {
-          if (!/no such column/i.test(err2.message || '')) throw err2;
-          await env.DB.prepare(`
-            UPDATE items
-            SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, date = ?
-            WHERE id = ?
-          `).bind(category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', id).run();
-        }
-      }
+        `).bind(cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, coverPos, cleanLink, cleanLabel, linksJson, cleanDate, savedId).run(),
+        () => env.DB.prepare(`
+          UPDATE items
+          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, links_json = ?, date = ?
+          WHERE id = ?
+        `).bind(cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, cleanLink, cleanLabel, linksJson, cleanDate, savedId).run(),
+        () => env.DB.prepare(`
+          UPDATE items
+          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, link = ?, link_label = ?, date = ?
+          WHERE id = ?
+        `).bind(cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, cleanLink, cleanLabel, cleanDate, savedId).run()
+      ]);
 
-      if (existing && existing.image_url) {
+      if (existing.image_url) {
         const oldUrls = parseImageUrls(existing.image_url);
-        const newUrls = new Set(parseImageUrls(image_url));
+        const newUrls = new Set(parseImageUrls(cleanImageUrl));
         const candidateUrls = oldUrls.filter(u => !newUrls.has(u));
-        cleanupResult = await cleanupUnreferencedUrls(env, candidateUrls, id);
+        cleanupResult = await cleanupUnreferencedUrls(env, candidateUrls, savedId);
       }
     } else {
       savedId = crypto.randomUUID().slice(0, 8);
-      try {
-        await env.DB.prepare(`
+      const now = Date.now();
+
+      await runWithSchemaFallback([
+        () => env.DB.prepare(`
           INSERT INTO items (id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).bind(savedId, category, title, summary, content, image_url || '', coverPos, cleanLink, cleanLabel, linksJson, date || '', Date.now()).run();
-      } catch (err) {
-        if (!/no such column/i.test(err.message || '')) throw err;
-        try {
-          await env.DB.prepare(`
-            INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, links_json, date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, linksJson, date || '', Date.now()).run();
-        } catch (err2) {
-          if (!/no such column/i.test(err2.message || '')) throw err2;
-          await env.DB.prepare(`
-            INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, date, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(savedId, category, title, summary, content, image_url || '', cleanLink, cleanLabel, date || '', Date.now()).run();
-        }
-      }
+        `).bind(savedId, cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, coverPos, cleanLink, cleanLabel, linksJson, cleanDate, now).run(),
+        () => env.DB.prepare(`
+          INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, links_json, date, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(savedId, cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, cleanLink, cleanLabel, linksJson, cleanDate, now).run(),
+        () => env.DB.prepare(`
+          INSERT INTO items (id, category, title, summary, content, image_url, link, link_label, date, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(savedId, cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, cleanLink, cleanLabel, cleanDate, now).run()
+      ]);
     }
 
-    const savedItem = savedId
-      ? await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(savedId).first()
-      : null;
+    const savedItem = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(savedId).first();
 
     return Response.json({
       success: true,
@@ -230,7 +245,8 @@ export async function onRequestPost({ request, env }) {
       ...(cleanupResult.warning ? { cleanup_warning: cleanupResult.warning } : {})
     });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('POST /api/items error:', err);
+    return Response.json({ error: 'Failed to save item' }, { status: 500 });
   }
 }
 
@@ -240,15 +256,17 @@ export async function onRequestDelete({ request, env }) {
   }
 
   const url = new URL(request.url);
-  const id = url.searchParams.get('id');
+  const id = (url.searchParams.get('id') || '').trim();
   if (!id) return Response.json({ error: 'Missing ID' }, { status: 400 });
 
   try {
     const item = await env.DB.prepare('SELECT image_url FROM items WHERE id = ?').bind(id).first();
+    if (!item) return Response.json({ error: 'Not found' }, { status: 404 });
+
     await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run();
 
     let cleanupResult = { cleaned: 0, warning: null };
-    if (item && item.image_url) {
+    if (item.image_url) {
       cleanupResult = await cleanupUnreferencedUrls(env, parseImageUrls(item.image_url), null);
     }
 
@@ -258,6 +276,7 @@ export async function onRequestDelete({ request, env }) {
       ...(cleanupResult.warning ? { cleanup_warning: cleanupResult.warning } : {})
     });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('DELETE /api/items error:', err);
+    return Response.json({ error: 'Failed to delete item' }, { status: 500 });
   }
 }

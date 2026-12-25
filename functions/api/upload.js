@@ -11,9 +11,8 @@ const PROTECTED_URLS = new Set([
 
 function isAllowedMime(mime) {
   if (!mime) return true; // Fallback when browser omits MIME; extension check still applies
-  return mime.startsWith('image/') && mime !== 'image/svg+xml'
-    ? true
-    : ALLOWED_EXACT_MIMES.has(mime);
+  if (mime === 'image/svg+xml') return false;
+  return mime.startsWith('image/') || ALLOWED_EXACT_MIMES.has(mime);
 }
 
 function sanitizeFolderPath(rawFolder) {
@@ -53,18 +52,18 @@ export function extractCloudinaryInfo(url) {
     const resourceType = match[1];
     let rest = match[2].split('?')[0].split('#')[0];
 
-    // Strip optional transformation segment(s) before version segment (e.g. f_auto,q_auto/v12345/)
+    // Strip optional transformation/flag segment(s) before version segment (e.g. f_auto,q_auto/v12345/)
     const versionIdx = rest.search(/(?:^|\/)v\d+\//);
     if (versionIdx !== -1) {
       rest = rest.slice(versionIdx).replace(/^\/?v\d+\//, '');
     }
 
-    // Raw Cloudinary assets keep their extension inside public_id
+    // Raw Cloudinary assets (like PDFs) keep their extension inside public_id
     if (resourceType !== 'raw') {
       rest = rest.replace(/\.[^/.]+$/, '');
     }
 
-    const publicId = decodeURIComponent(rest);
+    const publicId = decodeURIComponent(rest).replace(/^\/+|\/+$/g, '');
     if (!publicId) return null;
 
     return { resourceType, publicId };
@@ -74,14 +73,16 @@ export function extractCloudinaryInfo(url) {
 }
 
 export async function deleteUrlsFromCloudinary(urls, env) {
-  if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+  if (!env?.CLOUDINARY_CLOUD_NAME || !env?.CLOUDINARY_API_KEY || !env?.CLOUDINARY_API_SECRET) {
     return;
   }
 
   const uniqueUrls = [...new Set((urls || []).filter(u => u && !PROTECTED_URLS.has(u)))];
-  for (const url of uniqueUrls) {
+  if (uniqueUrls.length === 0) return;
+
+  await Promise.allSettled(uniqueUrls.map(async (url) => {
     const info = extractCloudinaryInfo(url);
-    if (!info) continue;
+    if (!info) return;
 
     try {
       const timestamp = Math.floor(Date.now() / 1000).toString();
@@ -109,7 +110,7 @@ export async function deleteUrlsFromCloudinary(urls, env) {
     } catch (err) {
       console.error('Cloudinary cleanup failed for:', url, err);
     }
-  }
+  }));
 }
 
 export async function onRequestPost({ request, env }) {
@@ -124,8 +125,8 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    const fileName = (file.name || '').toLowerCase();
-    const mime = (file.type || '').toLowerCase();
+    const fileName = String(file.name || '').toLowerCase();
+    const mime = String(file.type || '').toLowerCase();
     if (!ALLOWED_EXT_RE.test(fileName) || !isAllowedMime(mime)) {
       return Response.json(
         { error: 'Unsupported file type. Use PNG, JPG, WebP, GIF, AVIF, MP4, WebM, or PDF.' },
@@ -133,14 +134,23 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const isVideoExt = /\.(mp4|webm)$/i.test(fileName);
+    const isPdfExt = /\.pdf$/i.test(fileName);
+    if (isPdfExt && mime && mime !== 'application/pdf') {
+      return Response.json({ error: 'PDF file MIME type mismatch.' }, { status: 400 });
+    }
+    if (isVideoExt && mime && !mime.startsWith('video/')) {
+      return Response.json({ error: 'Video file MIME type mismatch.' }, { status: 400 });
+    }
+
     if (typeof file.size === 'number' && file.size <= 0) {
       return Response.json({ error: 'Uploaded file is empty.' }, { status: 400 });
     }
 
-    const isVideo = mime.startsWith('video/') || /\.(mp4|webm)$/i.test(fileName);
-    const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(fileName);
+    const isVideo = mime.startsWith('video/') || isVideoExt;
+    const isPdf = mime === 'application/pdf' || isPdfExt;
     const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES;
-    if (file.size > maxBytes) {
+    if (typeof file.size === 'number' && file.size > maxBytes) {
       return Response.json(
         { error: `File too large. Max allowed is ${isVideo ? '20 MB' : '10 MB'}.` },
         { status: 400 }
@@ -149,9 +159,9 @@ export async function onRequestPost({ request, env }) {
 
     const subFolder = sanitizeFolderPath(formData.get('folder'));
 
-    const cloudName = env.CLOUDINARY_CLOUD_NAME;
-    const apiKey = env.CLOUDINARY_API_KEY;
-    const apiSecret = env.CLOUDINARY_API_SECRET;
+    const cloudName = env?.CLOUDINARY_CLOUD_NAME;
+    const apiKey = env?.CLOUDINARY_API_KEY;
+    const apiSecret = env?.CLOUDINARY_API_SECRET;
 
     if (!cloudName || !apiKey || !apiSecret) {
       return Response.json({ error: 'Cloudinary credentials missing in Cloudflare settings.' }, { status: 500 });
@@ -174,9 +184,9 @@ export async function onRequestPost({ request, env }) {
       body: uploadData
     });
 
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error?.message || 'Cloudinary upload failed');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.secure_url) {
+      throw new Error(data?.error?.message || 'Cloudinary upload failed');
     }
 
     return Response.json({
@@ -185,6 +195,7 @@ export async function onRequestPost({ request, env }) {
       format: data.format
     });
   } catch (err) {
-    return Response.json({ error: err.message }, { status: 500 });
+    console.error('POST /api/upload error:', err);
+    return Response.json({ error: err?.message || 'Upload failed' }, { status: 500 });
   }
 }
