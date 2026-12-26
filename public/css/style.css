@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Sora:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap');
 
 :root {
   --bg-deep: #0b0202;
@@ -25,6 +25,19 @@ body {
   font-family: 'Inter', sans-serif;
   overflow-x: clip;
   margin: 0;
+}
+
+.brand-wordmark {
+  font-family: 'Sora', 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+@media (min-width: 640px) {
+  .brand-wordmark {
+    letter-spacing: 0.18em;
+  }
 }
 
 /* Giant Background Typography — Dark 3D + Perspective Tilt (15px depth) */
