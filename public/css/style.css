@@ -391,8 +391,13 @@ body {
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px var(--sec-glow, rgba(225, 29, 72, 0.22));
 }
 
-/* Version 1 Floating Social/Profile Dock */
+/* Floating Social Logo Dock (Mobile: Right Side Vertical | Desktop: Bottom Horizontal) */
 .v1-dock {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  border-radius: 9999px;
   background: rgba(12, 3, 4, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -400,15 +405,101 @@ body {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
 }
 
+@media (min-width: 768px) {
+  .v1-dock {
+    bottom: 20px;
+    left: 50%;
+    translate: -50% 0;
+    flex-direction: row;
+    gap: 0.375rem;
+    padding: 0.42rem 0.58rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .v1-dock {
+    right: 10px;
+    top: 50%;
+    translate: 0 -50%;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.38rem 0.34rem;
+  }
+}
+
 .v1-dock a {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
   transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
-.v1-dock a:hover {
-  transform: translateY(-3px);
-  background: rgba(225, 29, 72, 0.22);
-  color: #fff;
+@media (min-width: 768px) {
+  .v1-dock a {
+    width: 38px;
+    height: 38px;
+  }
+  .v1-dock a:hover {
+    transform: translateY(-3px);
+  }
 }
+
+@media (max-width: 767px) {
+  .v1-dock a:hover,
+  .v1-dock a:active {
+    transform: translateX(-2px);
+  }
+}
+
+.v1-dock-tip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.5rem;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+@media (min-width: 768px) {
+  .v1-dock a:hover .v1-dock-tip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .v1-dock-tip {
+    display: none;
+  }
+}
+
+.v1-dock a.soc-github:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.v1-dock a.soc-linkedin:hover { background: rgba(14, 165, 233, 0.18); color: #38bdf8; }
+.v1-dock a.soc-instagram:hover { background: rgba(236, 72, 153, 0.18); color: #f472b6; }
+.v1-dock a.soc-facebook:hover { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+.v1-dock a.soc-youtube:hover { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+.v1-dock a.soc-x:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.v1-dock a.soc-whatsapp:hover { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+.v1-dock a.soc-tiktok:hover { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+.v1-dock a.soc-telegram:hover { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.v1-dock a.soc-discord:hover { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; }
+.v1-dock a.soc-spotify:hover { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+.v1-dock a.soc-email:hover { background: rgba(225, 29, 72, 0.18); color: #fb7185; }
+.v1-dock a.soc-globe:hover { background: rgba(34, 211, 238, 0.18); color: #67e8f9; }
 
 /* Subtle HUD Brackets */
 .hud-frame::before,
@@ -733,9 +824,27 @@ html.light .v1-dock {
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12);
 }
 
-html.light .v1-dock a:hover {
-  background: rgba(225, 29, 72, 0.12);
-  color: #be123c;
+html.light .v1-dock a {
+  color: #334155;
+}
+
+html.light .v1-dock a.soc-github:hover,
+html.light .v1-dock a.soc-x:hover { background: rgba(15, 23, 42, 0.1); color: #0f172a; }
+html.light .v1-dock a.soc-linkedin:hover { background: rgba(10, 102, 194, 0.12); color: #0a66c2; }
+html.light .v1-dock a.soc-instagram:hover { background: rgba(225, 48, 108, 0.12); color: #e1306c; }
+html.light .v1-dock a.soc-facebook:hover { background: rgba(24, 119, 242, 0.12); color: #1877f2; }
+html.light .v1-dock a.soc-youtube:hover { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+html.light .v1-dock a.soc-whatsapp:hover { background: rgba(22, 163, 74, 0.12); color: #16a34a; }
+html.light .v1-dock a.soc-tiktok:hover { background: rgba(225, 29, 72, 0.12); color: #e11d48; }
+html.light .v1-dock a.soc-telegram:hover { background: rgba(2, 132, 199, 0.12); color: #0284c7; }
+html.light .v1-dock a.soc-discord:hover { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
+html.light .v1-dock a.soc-spotify:hover { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+html.light .v1-dock a.soc-email:hover { background: rgba(225, 29, 72, 0.12); color: #be123c; }
+html.light .v1-dock a.soc-globe:hover { background: rgba(8, 145, 178, 0.12); color: #0e7490; }
+
+html.light .v1-dock-tip {
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
 }
 
 /* Modal backdrops stay airy light; photo lightboxes stay dark cinema mode */
