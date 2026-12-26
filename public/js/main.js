@@ -93,12 +93,12 @@ const defaultPerspectives = [
 ];
 
 const colorStyles = {
-  blue:    { badge: 'text-sky-300',     dot: 'bg-sky-400',     themeClass: 'theme-cyan',  pill: 'bg-sky-500/15 text-sky-300 border-sky-400/25',       text: 'text-sky-300',     hoverText: 'group-hover:text-sky-300' },
-  cyan:    { badge: 'text-cyan-300',    dot: 'bg-cyan-400',    themeClass: 'theme-cyan',  pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',    text: 'text-cyan-300',    hoverText: 'group-hover:text-cyan-300' },
-  amber:   { badge: 'text-amber-300',   dot: 'bg-amber-400',   themeClass: 'theme-amber', pill: 'bg-amber-500/15 text-amber-300 border-amber-400/25', text: 'text-amber-300',   hoverText: 'group-hover:text-amber-300' },
-  purple:  { badge: 'text-purple-300',  dot: 'bg-purple-400',  themeClass: 'theme-rose',  pill: 'bg-purple-500/15 text-purple-300 border-purple-400/25', text: 'text-purple-300', hoverText: 'group-hover:text-purple-300' },
-  emerald: { badge: 'text-emerald-300', dot: 'bg-emerald-400', themeClass: 'theme-cyan',  pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25', text: 'text-emerald-300', hoverText: 'group-hover:text-emerald-300' },
-  rose:    { badge: 'text-rose-300',    dot: 'bg-rose-500',    themeClass: 'theme-rose',  pill: 'bg-rose-500/15 text-rose-300 border-rose-400/25',    text: 'text-rose-300',    hoverText: 'group-hover:text-rose-300' }
+  blue:    { badge: 'text-sky-300',     dot: 'bg-sky-400',     themeClass: 'theme-cyan',  pill: 'bg-sky-500/15 text-sky-300 border-sky-400/25',       text: 'text-sky-300',     hoverText: 'group-hover:text-sky-300',     btn: 'bg-sky-500 hover:bg-sky-400 text-slate-950' },
+  cyan:    { badge: 'text-cyan-300',    dot: 'bg-cyan-400',    themeClass: 'theme-cyan',  pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',    text: 'text-cyan-300',    hoverText: 'group-hover:text-cyan-300',    btn: 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' },
+  amber:   { badge: 'text-amber-300',   dot: 'bg-amber-400',   themeClass: 'theme-amber', pill: 'bg-amber-500/15 text-amber-300 border-amber-400/25', text: 'text-amber-300',   hoverText: 'group-hover:text-amber-300',   btn: 'bg-amber-400 hover:bg-amber-300 text-slate-950' },
+  purple:  { badge: 'text-purple-300',  dot: 'bg-purple-400',  themeClass: 'theme-rose',  pill: 'bg-purple-500/15 text-purple-300 border-purple-400/25', text: 'text-purple-300', hoverText: 'group-hover:text-purple-300', btn: 'bg-purple-600 hover:bg-purple-500 text-white' },
+  emerald: { badge: 'text-emerald-300', dot: 'bg-emerald-400', themeClass: 'theme-cyan',  pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25', text: 'text-emerald-300', hoverText: 'group-hover:text-emerald-300', btn: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' },
+  rose:    { badge: 'text-rose-300',    dot: 'bg-rose-500',    themeClass: 'theme-rose',  pill: 'bg-rose-500/15 text-rose-300 border-rose-400/25',    text: 'text-rose-300',    hoverText: 'group-hover:text-rose-300',    btn: 'bg-rose-600 hover:bg-rose-500 text-white' }
 };
 
 function escapeHtml(str = '') {
@@ -1948,12 +1948,11 @@ async function openModal(id, updateUrl = true) {
   const itemLinks = parseItemLinks(item).filter(l => isSafeUrl(l.url));
   if (linkWrap && itemLinks.length > 0) {
     const defaultLbl = getDefaultLinkLabel(item.category);
-    linkWrap.innerHTML = itemLinks.map((l, idx) => {
+    const linkStyle = colorStyles[getCategoryAccent(item.category)] || colorStyles.rose;
+    const btnCls = linkStyle.btn || colorStyles.rose.btn;
+    linkWrap.innerHTML = itemLinks.map(l => {
       const lbl = l.label || defaultLbl;
-      const cls = idx === 0
-        ? 'bg-rose-600 hover:bg-rose-500 text-white'
-        : 'bg-white/10 hover:bg-white/20 text-white border border-white/15';
-      return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full ${cls} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
+      return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full ${btnCls} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
     }).join('');
     linkWrap.classList.remove('hidden');
   } else {

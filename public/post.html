@@ -296,13 +296,10 @@
         const dateLabel = formatEntryDateLabel(item.date || '');
         const itemLinks = parsePostLinks(item);
         const linksHtml = itemLinks.length ? `
-          <div class="mt-8 pt-6 border-t border-white/10 flex flex-wrap gap-3">
-            ${itemLinks.map((l, idx) => {
+          <div class="mt-6 pt-5 border-t border-white/10 flex flex-wrap gap-3">
+            ${itemLinks.map(l => {
               const lbl = l.label || theme.defaultLinkLabel;
-              const btnClass = idx === 0
-                ? theme.btn
-                : 'bg-white/10 hover:bg-white/20 text-white border border-white/15';
-              return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-full ${btnClass} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
+              return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-full ${theme.btn} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
             }).join('')}
           </div>
         ` : '';
@@ -316,8 +313,8 @@
           ${coverImg ? `<button type="button" onclick="openPostLightbox(0)" class="block w-full mb-8 rounded-2xl overflow-hidden border border-white/10 cursor-zoom-in group bg-black/40"><img src="${escapeHtml(getOptimizedImageUrl(coverImg, 1100))}" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full max-h-96 object-cover group-hover:scale-[1.02] transition duration-300"></button>` : ''}
           <h1 class="font-display text-3xl sm:text-4xl font-bold text-white mb-6">${escapeHtml(item.title)}</h1>
           <div class="text-slate-200 text-base leading-relaxed space-y-4">${formatStoryParagraphs(item.content || item.summary)}</div>
-          ${galleryHtml}
           ${linksHtml}
+          ${galleryHtml}
         `;
       } catch {
         container.innerHTML = '<p class="text-slate-400">Could not load this entry.</p>';
