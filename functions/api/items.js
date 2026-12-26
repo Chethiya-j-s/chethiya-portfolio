@@ -151,9 +151,37 @@ function sortItemsByEntryDate(items = [], direction = 'desc') {
   });
 }
 
-function normalizeCoverPosition(pos) {
+function normalizeSinglePosition(pos) {
   const clean = String(pos || '').trim().toLowerCase();
   return ALLOWED_COVER_POSITIONS.has(clean) ? clean : 'center center';
+}
+
+function normalizeCoverPosition(pos, imageCount = 0) {
+  let list = null;
+  if (Array.isArray(pos)) {
+    list = pos.map(normalizeSinglePosition);
+  } else if (typeof pos === 'string') {
+    const trimmed = pos.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          list = parsed.map(normalizeSinglePosition);
+        }
+      } catch {}
+    } else {
+      return normalizeSinglePosition(trimmed);
+    }
+  }
+
+  if (!list || list.length === 0) return 'center center';
+  const normalized = imageCount > 0 ? list.slice(0, imageCount) : list;
+  const hasGalleryOverride = normalized.slice(1).some(p => p !== 'center center');
+  if (!hasGalleryOverride) return normalized[0] || 'center center';
+  while (normalized.length > 1 && normalized[normalized.length - 1] === 'center center') {
+    normalized.pop();
+  }
+  return JSON.stringify(normalized);
 }
 
 function parseImageUrls(raw) {
@@ -313,10 +341,10 @@ export async function onRequestPost({ request, env }) {
     }
 
     const { link: cleanLink, linkLabel: cleanLabel, linksJson } = normalizeLinksJson(links_json, link, link_label);
-    const coverPos = normalizeCoverPosition(cover_position);
     const cleanImageUrl = typeof image_url === 'string'
       ? image_url.trim()
       : (Array.isArray(image_url) ? JSON.stringify(image_url) : '');
+    const coverPos = normalizeCoverPosition(cover_position, parseImageUrls(cleanImageUrl).length);
     const cleanDate = String(date || '').trim();
 
     let savedId = id ? String(id).trim() : null;

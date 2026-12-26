@@ -116,18 +116,50 @@ function isSafeUrl(url = '') {
   return /^(https?:\/\/|mailto:|#|[a-z0-9._/-]+\.html(?:[?#].*)?$)/i.test(trimmed);
 }
 
+const OBJECT_POSITION_OPTIONS = [
+  { value: 'center center', label: 'Center' },
+  { value: 'center top', label: 'Top (Faces)' },
+  { value: 'center 25%', label: 'Upper Mid' },
+  { value: 'center 75%', label: 'Lower Mid' },
+  { value: 'center bottom', label: 'Bottom' },
+  { value: 'left center', label: 'Left' },
+  { value: 'right center', label: 'Right' }
+];
+
 function isSafeObjectPosition(pos = '') {
   const val = String(pos || '').trim().toLowerCase();
-  const allowed = new Set([
-    'center center',
-    'center top',
-    'center 25%',
-    'center 75%',
-    'center bottom',
-    'left center',
-    'right center'
-  ]);
+  const allowed = new Set(OBJECT_POSITION_OPTIONS.map(o => o.value));
   return allowed.has(val) ? val : 'center center';
+}
+
+function parsePhotoPositions(raw, count = 0) {
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw.map(isSafeObjectPosition);
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) list = parsed.map(isSafeObjectPosition);
+      } catch {}
+    } else if (trimmed) {
+      list = [isSafeObjectPosition(trimmed)];
+    }
+  }
+  if (count <= 0) return list.length ? list : ['center center'];
+  return Array.from({ length: count }, (_, idx) => list[idx] || 'center center');
+}
+
+function serializeCoverPositions(positions = []) {
+  const normalized = positions.map(isSafeObjectPosition);
+  if (normalized.length === 0) return 'center center';
+  const hasGalleryOverride = normalized.slice(1).some(p => p !== 'center center');
+  if (!hasGalleryOverride) return normalized[0] || 'center center';
+  while (normalized.length > 1 && normalized[normalized.length - 1] === 'center center') {
+    normalized.pop();
+  }
+  return JSON.stringify(normalized);
 }
 
 function isVideoUrl(url = '') {
@@ -1450,24 +1482,58 @@ let editorPendingFiles = [];
 function handleImageFilesSelected(event) {
   const files = Array.from(event.target.files || []);
   if (files.length === 0) return;
-  files.forEach(file => editorPendingFiles.push({ file, previewUrl: URL.createObjectURL(file), isCover: false }));
+  files.forEach(file => editorPendingFiles.push({ file, previewUrl: URL.createObjectURL(file), isCover: false, pos: 'center center' }));
   event.target.value = '';
   renderEditorImagesPreview();
+}
+
+function getOrderedEditorImages() {
+  const pendingCoverIdx = editorPendingFiles.findIndex(p => p.isCover);
+  const existingEntries = editorExistingImages.map((item, idx) => ({
+    type: 'existing',
+    index: idx,
+    src: item.url,
+    pos: isSafeObjectPosition(item.pos)
+  }));
+  const pendingEntries = editorPendingFiles.map((item, idx) => ({
+    type: 'pending',
+    index: idx,
+    src: item.previewUrl,
+    pos: isSafeObjectPosition(item.pos)
+  }));
+  if (pendingCoverIdx >= 0) {
+    const [coverEntry] = pendingEntries.splice(pendingCoverIdx, 1);
+    return [coverEntry, ...existingEntries, ...pendingEntries];
+  }
+  return [...existingEntries, ...pendingEntries];
+}
+
+function updateEditorPhotoPosition(type, index, selectEl) {
+  const pos = isSafeObjectPosition(selectEl?.value);
+  if (type === 'existing' && editorExistingImages[index]) {
+    editorExistingImages[index].pos = pos;
+  } else if (type === 'pending' && editorPendingFiles[index]) {
+    editorPendingFiles[index].pos = pos;
+  }
+  const img = selectEl?.closest('.editor-photo-tile')?.querySelector('img');
+  if (img) img.style.objectPosition = pos;
 }
 
 function renderEditorImagesPreview() {
   const wrap = document.getElementById('existing-images-preview');
   if (!wrap) return;
-  const allItems = [
-    ...editorExistingImages.map((url, idx) => ({ type: 'existing', index: idx, src: url })),
-    ...editorPendingFiles.map((item, idx) => ({ type: 'pending', index: idx, src: item.previewUrl }))
-  ];
+  const allItems = getOrderedEditorImages();
   if (allItems.length === 0) { wrap.innerHTML = ''; return; }
   wrap.innerHTML = allItems.map((item, globalIdx) => `
-    <div class="relative rounded-xl overflow-hidden border ${globalIdx === 0 ? 'border-cyan-400 ring-2 ring-cyan-400/30' : 'border-white/15'} aspect-square group bg-slate-900">
-      <img src="${escapeHtml(item.type === 'existing' ? getOptimizedImageUrl(item.src, 240) : item.src)}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
-      ${globalIdx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[9px] font-bold">COVER</span>` : `<button type="button" onclick="setAsCoverItem('${item.type}', ${item.index})" class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[9px] hover:bg-cyan-400 hover:text-slate-950 transition">★ Cover</button>`}
-      <button type="button" onclick="removeEditorItem('${item.type}', ${item.index})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/90 text-white text-[10px] flex items-center justify-center">✕</button>
+    <div class="editor-photo-tile flex flex-col gap-1.5">
+      <div class="relative rounded-xl overflow-hidden border ${globalIdx === 0 ? 'border-cyan-400 ring-2 ring-cyan-400/30' : 'border-white/15'} aspect-video group bg-slate-900">
+        <img src="${escapeHtml(item.type === 'existing' ? getOptimizedImageUrl(item.src, 320) : item.src)}" loading="lazy" decoding="async" style="object-position: ${escapeHtml(item.pos)};" class="w-full h-full object-cover" />
+        ${globalIdx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[9px] font-bold">COVER</span>` : `<button type="button" onclick="setAsCoverItem('${item.type}', ${item.index})" class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[9px] hover:bg-cyan-400 hover:text-slate-950 transition">★ Cover</button>`}
+        <button type="button" onclick="removeEditorItem('${item.type}', ${item.index})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/90 text-white text-[10px] flex items-center justify-center">✕</button>
+      </div>
+      <select aria-label="Photo ${globalIdx + 1} focus" onchange="updateEditorPhotoPosition('${item.type}', ${item.index}, this)" class="w-full px-2 py-1 rounded-lg bg-slate-900 border border-white/15 text-slate-200 text-[10px]">
+        ${OBJECT_POSITION_OPTIONS.map(opt => `<option value="${opt.value}" ${item.pos === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+      </select>
     </div>
   `).join('');
 }
@@ -1571,7 +1637,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
   grid.innerHTML = items.map(item => {
     const images = parseItemImages(item.image_url);
     const coverImg = images[0] || '';
-    const coverPos = isSafeObjectPosition(item.cover_position);
+    const coverPos = parsePhotoPositions(item.cover_position, images.length)[0] || 'center center';
     const extraCount = images.length > 1 ? images.length - 1 : 0;
     const st = colorStyles[getCategoryAccent(item.category, sectionAccent)] || colorStyles.rose;
     const dateLabel = formatEntryDateLabel(item.date);
@@ -1666,7 +1732,6 @@ function openItemEditor(editId = null, defaultCategory = null) {
   editorPendingFiles = [];
   const linkEl = document.getElementById('item-link');
   const linkLabelEl = document.getElementById('item-link-label');
-  const coverPosEl = document.getElementById('item-cover-position');
 
   if (editId) {
     const item = loadedItems.find(i => String(i.id) === String(editId));
@@ -1680,12 +1745,13 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-summary').value = item.summary;
     document.getElementById('item-content').value = item.content || '';
     document.getElementById('item-image-url').value = item.image_url || '';
-    if (coverPosEl) coverPosEl.value = isSafeObjectPosition(item.cover_position);
     const parsedLinks = parseItemLinks(item);
     if (linkEl) linkEl.value = parsedLinks[0]?.url || item.link || '';
     if (linkLabelEl) linkLabelEl.value = parsedLinks[0]?.label || item.link_label || '';
     renderItemLinksEditorList(parsedLinks);
-    editorExistingImages = parseItemImages(item.image_url);
+    const existingUrls = parseItemImages(item.image_url);
+    const existingPositions = parsePhotoPositions(item.cover_position, existingUrls.length);
+    editorExistingImages = existingUrls.map((url, idx) => ({ url, pos: existingPositions[idx] || 'center center' }));
   } else {
     heading.textContent = 'Add New Entry';
     document.getElementById('item-id').value = '';
@@ -1696,7 +1762,6 @@ function openItemEditor(editId = null, defaultCategory = null) {
     document.getElementById('item-summary').value = '';
     document.getElementById('item-content').value = '';
     document.getElementById('item-image-url').value = '';
-    if (coverPosEl) coverPosEl.value = 'center center';
     if (linkEl) linkEl.value = '';
     if (linkLabelEl) linkLabelEl.value = '';
     renderItemLinksEditorList([]);
@@ -1723,21 +1788,26 @@ async function savePortfolioItem(e) {
   btn.textContent = 'Publishing...';
 
   try {
-    const finalImages = [...editorExistingImages];
+    const finalEntries = editorExistingImages.map(item => ({
+      url: item.url,
+      pos: isSafeObjectPosition(item.pos)
+    }));
     const categoryFolder = document.getElementById('item-category').value.toLowerCase();
     for (let i = 0; i < editorPendingFiles.length; i++) {
       const pending = editorPendingFiles[i];
       btn.textContent = `Uploading photo ${i + 1} of ${editorPendingFiles.length}...`;
       const uploadedUrl = await uploadImageToR2(pending.file, categoryFolder);
-      if (pending.isCover) finalImages.unshift(uploadedUrl);
-      else finalImages.push(uploadedUrl);
+      const entry = { url: uploadedUrl, pos: isSafeObjectPosition(pending.pos) };
+      if (pending.isCover) finalEntries.unshift(entry);
+      else finalEntries.push(entry);
     }
 
+    const finalImages = finalEntries.map(entry => entry.url);
     const storedImageValue = finalImages.length === 0 ? '' : finalImages.length === 1 ? finalImages[0] : JSON.stringify(finalImages);
     const itemLinks = collectItemLinksFromEditor(true);
     const primaryLink = itemLinks[0]?.url || (document.getElementById('item-link')?.value || '').trim();
     const primaryLabel = itemLinks[0]?.label || (document.getElementById('item-link-label')?.value || '').trim();
-    const coverPosition = isSafeObjectPosition(document.getElementById('item-cover-position')?.value || 'center center');
+    const coverPosition = serializeCoverPositions(finalEntries.map(entry => entry.pos));
 
     const payload = {
       id: document.getElementById('item-id').value || null,
@@ -1911,7 +1981,8 @@ async function openModal(id, updateUrl = true) {
   document.getElementById('open-full-page-btn').href = `post.html?id=${encodeURIComponent(item.id)}`;
 
   const images = parseItemImages(item.image_url);
-  const coverPos = isSafeObjectPosition(item.cover_position);
+  const photoPositions = parsePhotoPositions(item.cover_position, images.length);
+  const coverPos = photoPositions[0] || 'center center';
   const imgWrap = document.getElementById('modal-image-wrap');
   const modalImg = document.getElementById('modal-image');
   if (images.length > 0 && imgWrap && modalImg) {
@@ -1934,7 +2005,7 @@ async function openModal(id, updateUrl = true) {
     if (images.length > 1) {
       galleryGrid.innerHTML = images.slice(1).map((url, idx) => `
         <button type="button" onclick="openCurrentModalLightbox(${idx + 1})" class="block rounded-2xl overflow-hidden border border-white/10 aspect-video group bg-slate-900 cursor-zoom-in">
-          <img src="${escapeHtml(getOptimizedImageUrl(url, 480))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          <img src="${escapeHtml(getOptimizedImageUrl(url, 480))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('button')?.classList.add('hidden')" style="object-position: ${escapeHtml(photoPositions[idx + 1] || 'center center')};" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
         </button>
       `).join('');
       galleryWrap.classList.remove('hidden');
