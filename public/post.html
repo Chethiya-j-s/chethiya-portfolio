@@ -12,13 +12,20 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <script>try{if(localStorage.getItem('cjs_theme')==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}}catch{}</script>
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
   <main class="relative z-20 max-w-4xl mx-auto px-5 pt-16 pb-24">
     <div class="flex items-center justify-between gap-3 mb-8">
       <a id="back-link" href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-rose-400 transition">← Back to Home</a>
-      <button type="button" id="copy-post-url-btn" onclick="copyCurrentPostUrl()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-white transition">Copy Link</button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleSiteTheme()" aria-label="Switch theme" title="Switch Light / Dark theme" class="theme-toggle-btn">
+          <svg class="theme-icon-sun w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="theme-icon-moon w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button type="button" id="copy-post-url-btn" onclick="copyCurrentPostUrl()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-white transition">Copy Link</button>
+      </div>
     </div>
     <article id="post-container" class="editorial-panel rounded-3xl p-7 sm:p-10">
       <div class="animate-pulse space-y-4">
@@ -157,6 +164,17 @@
         btn: 'bg-rose-600 text-white hover:bg-rose-500',
         defaultLinkLabel: 'View Project / Certificate'
       };
+    }
+
+    function toggleSiteTheme() {
+      const root = document.documentElement;
+      const isLight = !root.classList.contains('light');
+      root.classList.add('theme-transition');
+      clearTimeout(root._themeTimer);
+      root._themeTimer = setTimeout(() => root.classList.remove('theme-transition'), 320);
+      root.classList.toggle('light', isLight);
+      root.classList.toggle('dark', !isLight);
+      try { localStorage.setItem('cjs_theme', isLight ? 'light' : 'dark'); } catch {}
     }
 
     function copyCurrentPostUrl() {

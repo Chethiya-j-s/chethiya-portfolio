@@ -12,6 +12,28 @@ let lightboxImages = [];
 let lightboxIndex = 0;
 let lightboxTouchStartX = 0;
 
+const THEME_STORAGE_KEY = 'cjs_theme';
+
+function applySiteTheme(theme, animate = false) {
+  const root = document.documentElement;
+  const isLight = theme === 'light';
+  if (animate) {
+    root.classList.add('theme-transition');
+    clearTimeout(root._themeTimer);
+    root._themeTimer = setTimeout(() => root.classList.remove('theme-transition'), 320);
+  }
+  root.classList.toggle('light', isLight);
+  root.classList.toggle('dark', !isLight);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, isLight ? 'light' : 'dark');
+  } catch {}
+}
+
+function toggleSiteTheme() {
+  const next = document.documentElement.classList.contains('light') ? 'dark' : 'light';
+  applySiteTheme(next, true);
+}
+
 const DEFAULT_HERO_AVATAR = 'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png';
 const HERO_HUD_STORAGE_KEY = 'cjs_hero_hud_v1';
 const PROFILE_CACHE_KEY = 'cjs_profile_swr_v1';
