@@ -323,23 +323,120 @@ function formatEntryDateLabel(dateStr = '') {
   return raw;
 }
 
+const MONTH_INDEX = {
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11
+};
+
+function parseSingleEntryDate(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/(\d+)(st|nd|rd|th)\b/gi, '$1')
+    .replace(/,/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return null;
+
+  if (/^\d{4}$/.test(cleaned)) {
+    return Date.UTC(Number(cleaned), 0, 1);
+  }
+
+  let m = cleaned.match(/^(\d{4})[/-](\d{1,2})$/);
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    if (month >= 1 && month <= 12) return Date.UTC(year, month - 1, 1);
+  }
+
+  m = cleaned.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return Date.UTC(year, month - 1, day);
+    }
+  }
+
+  m = cleaned.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (m) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const year = Number(m[3]);
+    const [day, month] = b > 12 && a <= 12 ? [b, a] : [a, b];
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return Date.UTC(year, month - 1, day);
+    }
+  }
+
+  m = cleaned.match(/^([a-zA-Z]+)\.?\s+(\d{4})$/);
+  if (m && MONTH_INDEX[m[1].toLowerCase()] !== undefined) {
+    return Date.UTC(Number(m[2]), MONTH_INDEX[m[1].toLowerCase()], 1);
+  }
+
+  m = cleaned.match(/^(\d{1,2})\s+([a-zA-Z]+)\.?\s+(\d{4})$/);
+  if (m && MONTH_INDEX[m[2].toLowerCase()] !== undefined) {
+    const day = Number(m[1]);
+    if (day >= 1 && day <= 31) {
+      return Date.UTC(Number(m[3]), MONTH_INDEX[m[2].toLowerCase()], day);
+    }
+  }
+
+  m = cleaned.match(/^([a-zA-Z]+)\.?\s+(\d{1,2})\s+(\d{4})$/);
+  if (m && MONTH_INDEX[m[1].toLowerCase()] !== undefined) {
+    const day = Number(m[2]);
+    if (day >= 1 && day <= 31) {
+      return Date.UTC(Number(m[3]), MONTH_INDEX[m[1].toLowerCase()], day);
+    }
+  }
+
+  const nativeTs = Date.parse(cleaned);
+  if (!Number.isNaN(nativeTs)) return nativeTs;
+
+  return null;
+}
+
 function parseEntryDateValue(dateStr = '') {
   const raw = String(dateStr || '').trim();
   if (!raw) return null;
 
-  const nativeTs = Date.parse(raw);
-  if (!Number.isNaN(nativeTs)) return nativeTs;
+  const single = parseSingleEntryDate(raw);
+  if (single !== null) return single;
 
-  const dmy = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (dmy) {
-    const ts = Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
-    if (!Number.isNaN(ts)) return ts;
+  const rangeParts = raw.split(/\s*(?:[–—]|(?:\s-\s)|\bto\b)\s*/i).filter(Boolean);
+  if (rangeParts.length > 1) {
+    const endTs = parseSingleEntryDate(rangeParts[rangeParts.length - 1]);
+    if (endTs !== null) return endTs;
   }
 
-  const yr = raw.match(/^(19|20)\d{2}$/);
-  if (yr) return Date.UTC(Number(yr[0]), 0, 1);
+  const yearMatches = raw.match(/\b(19|20)\d{2}\b/g);
+  if (yearMatches && yearMatches.length > 0) {
+    return Date.UTC(Number(yearMatches[yearMatches.length - 1]), 0, 1);
+  }
 
   return null;
+}
+
+function parseCreatedAtValue(val) {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  const raw = String(val ?? '').trim();
+  if (!raw) return 0;
+  if (/^\d+$/.test(raw)) {
+    const num = Number(raw);
+    return Number.isFinite(num) ? num : 0;
+  }
+  const ts = Date.parse(raw);
+  return Number.isNaN(ts) ? 0 : ts;
 }
 
 function sortItemsByEntryDate(items = [], direction = 'desc') {
@@ -354,8 +451,8 @@ function sortItemsByEntryDate(items = [], direction = 'desc') {
     if (ta !== null && tb === null) return -1;
     if (ta === null && tb !== null) return 1;
 
-    const ca = Date.parse(a.created_at || '') || 0;
-    const cb = Date.parse(b.created_at || '') || 0;
+    const ca = parseCreatedAtValue(a.created_at);
+    const cb = parseCreatedAtValue(b.created_at);
     if (ca !== cb) return (ca - cb) * dir;
 
     return String(b.id || '').localeCompare(String(a.id || ''));
