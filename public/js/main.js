@@ -12,6 +12,8 @@ let lightboxImages = [];
 let lightboxIndex = 0;
 let lightboxTouchStartX = 0;
 
+const ARROW_UP_RIGHT_SVG = `<svg class="inline-block w-[0.95em] h-[0.95em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>`;
+
 const THEME_STORAGE_KEY = 'cjs_theme';
 
 function applySiteTheme(theme, animate = false) {
@@ -1080,7 +1082,7 @@ function renderPerspectivesBento() {
           <h3 class="font-display text-base sm:text-lg font-bold text-white leading-tight truncate">${escapeHtml(box.title)}</h3>
           <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(box.desc)}</p>
         </div>
-        <span class="shrink-0 w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-xs text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">${isAnchor ? '↓' : '↗'}</span>
+        <span class="shrink-0 w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-xs text-slate-300 group-hover:bg-white group-hover:text-slate-950 transition">${isAnchor ? '↓' : ARROW_UP_RIGHT_SVG}</span>
       </a>
     `;
   }).join('');
@@ -1093,7 +1095,7 @@ function renderPerspectivesBento() {
   `).join('');
 
   const linksHtml = links.filter(l => isSafeUrl(l.url)).map(l => `
-    <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-300 hover:text-white transition whitespace-nowrap">${escapeHtml(l.label)} ↗</a>
+    <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-slate-300 hover:text-white transition whitespace-nowrap">${escapeHtml(l.label)} ${ARROW_UP_RIGHT_SVG}</a>
   `).join('');
 
   grid.className = 'space-y-3 w-full';
@@ -2031,7 +2033,7 @@ function openLightbox(images = [], startIndex = 0) {
         <div class="w-full flex items-center justify-between text-xs text-slate-300 px-1">
           <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 font-medium">1 / 1</span>
           <div class="flex items-center gap-2">
-            <a id="lightbox-original-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition">Original ↗</a>
+            <a id="lightbox-original-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition">Original ${ARROW_UP_RIGHT_SVG}</a>
             <button type="button" onclick="closeLightbox()" aria-label="Close photo viewer" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold flex items-center justify-center transition">✕</button>
           </div>
         </div>
@@ -2179,7 +2181,7 @@ async function openModal(id, updateUrl = true) {
     const btnCls = linkStyle.btn || colorStyles.rose.btn;
     linkWrap.innerHTML = itemLinks.map(l => {
       const lbl = l.label || defaultLbl;
-      return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full ${btnCls} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
+      return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full ${btnCls} font-semibold text-xs transition">${escapeHtml(lbl)} ${ARROW_UP_RIGHT_SVG}</a>`;
     }).join('');
     linkWrap.classList.remove('hidden');
   } else {

@@ -199,7 +199,7 @@
             <div class="w-full flex items-center justify-between text-xs text-slate-300 px-1">
               <span id="post-lb-counter" class="px-3 py-1 rounded-full bg-white/10 border border-white/15 font-medium">1 / 1</span>
               <div class="flex items-center gap-2">
-                <a id="post-lb-original-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition">Original ↗</a>
+                <a id="post-lb-original-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 transition">Original <svg class="inline-block w-[0.95em] h-[0.95em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>
                 <button type="button" onclick="closePostLightbox()" aria-label="Close photo viewer" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-semibold flex items-center justify-center transition">✕</button>
               </div>
             </div>
@@ -339,7 +339,7 @@
           <div class="mt-6 pt-5 border-t border-white/10 flex flex-wrap gap-3">
             ${itemLinks.map(l => {
               const lbl = l.label || theme.defaultLinkLabel;
-              return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-full ${theme.btn} font-semibold text-xs transition">${escapeHtml(lbl)} ↗</a>`;
+              return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-6 py-3 rounded-full ${theme.btn} font-semibold text-xs transition">${escapeHtml(lbl)} <svg class="inline-block w-[0.95em] h-[0.95em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>`;
             }).join('')}
           </div>
         ` : '';
