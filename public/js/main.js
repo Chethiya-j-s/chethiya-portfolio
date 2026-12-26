@@ -14,6 +14,65 @@ let lightboxTouchStartX = 0;
 
 const DEFAULT_HERO_AVATAR = 'https://res.cloudinary.com/kofpkcic/image/upload/v1797959968/Gemini_Generated_Image_febfb27f65825d3b5.png';
 const HERO_HUD_STORAGE_KEY = 'cjs_hero_hud_v1';
+const PROFILE_CACHE_KEY = 'cjs_profile_swr_v1';
+const ITEMS_CACHE_KEY = 'cjs_items_swr_v1';
+const ITEMS_MEM_TTL_MS = 30000;
+let itemsMemoryCache = null;
+const itemsFetchInflight = new Map();
+let lastAppliedProfileJson = '';
+let profileAppliedOnce = false;
+
+function readSessionCache(key) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionCache(key, value) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+function clearItemsCache() {
+  itemsMemoryCache = null;
+  itemsFetchInflight.clear();
+  try {
+    sessionStorage.removeItem(ITEMS_CACHE_KEY);
+  } catch {}
+}
+
+async function fetchItemsCached(fetchLimit, forceRefresh = false) {
+  if (!forceRefresh && itemsMemoryCache && itemsMemoryCache.limit >= fetchLimit && (Date.now() - itemsMemoryCache.ts) < ITEMS_MEM_TTL_MS) {
+    return itemsMemoryCache.items;
+  }
+
+  if (!forceRefresh) {
+    for (const [inflightLimit, promise] of itemsFetchInflight.entries()) {
+      if (inflightLimit >= fetchLimit) return promise;
+    }
+  }
+
+  const requestLimit = forceRefresh ? fetchLimit : Math.max(fetchLimit, 150);
+  const reqPromise = fetch(`/api/items?limit=${requestLimit}`, forceRefresh ? { cache: 'no-store' } : undefined)
+    .then(async (res) => {
+      if (!res.ok) throw new Error('API error');
+      const data = await res.json();
+      const list = Array.isArray(data.items) ? data.items : [];
+      itemsMemoryCache = { limit: requestLimit, ts: Date.now(), items: list };
+      writeSessionCache(ITEMS_CACHE_KEY, { limit: requestLimit, ts: Date.now(), items: list });
+      return list;
+    })
+    .finally(() => {
+      itemsFetchInflight.delete(requestLimit);
+    });
+
+  itemsFetchInflight.set(requestLimit, reqPromise);
+  return reqPromise;
+}
 const PREFERS_REDUCED_MOTION = () =>
   typeof window !== 'undefined' &&
   window.matchMedia &&
@@ -787,15 +846,23 @@ function renderHeroAvatarMedia(url) {
   const mediaWrap = document.getElementById('hero-avatar-media');
   const existingEl = getHeroAvatarEl();
   const finalUrl = url || DEFAULT_HERO_AVATAR;
+  const isVid = isVideoUrl(finalUrl);
+  const targetSrc = isVid ? finalUrl : getOptimizedImageUrl(finalUrl, 1000);
 
   if (mediaWrap) {
-    if (isVideoUrl(finalUrl)) {
-      mediaWrap.innerHTML = `<video id="hero-portrait" src="${escapeHtml(finalUrl)}" autoplay loop muted playsinline preload="metadata" aria-label="Chethiya Senarathna" class="avatar-media-video h-full w-auto"></video>`;
-    } else {
-      mediaWrap.innerHTML = `<img id="hero-portrait" src="${escapeHtml(getOptimizedImageUrl(finalUrl, 1000))}" decoding="async" alt="Chethiya Senarathna" class="hero-portrait-img avatar-media-img h-full w-auto object-contain object-bottom" />`;
+    const matchesExisting = existingEl &&
+      ((isVid && existingEl.tagName === 'VIDEO') || (!isVid && existingEl.tagName === 'IMG')) &&
+      existingEl.getAttribute('src') === targetSrc;
+
+    if (!matchesExisting) {
+      if (isVid) {
+        mediaWrap.innerHTML = `<video id="hero-portrait" src="${escapeHtml(targetSrc)}" autoplay loop muted playsinline preload="metadata" aria-label="Chethiya Senarathna" class="avatar-media-video h-full w-auto"></video>`;
+      } else {
+        mediaWrap.innerHTML = `<img id="hero-portrait" src="${escapeHtml(targetSrc)}" decoding="async" fetchpriority="high" alt="Chethiya Senarathna" class="hero-portrait-img avatar-media-img h-full w-auto object-contain object-bottom" />`;
+      }
     }
-  } else if (existingEl && existingEl.tagName === 'IMG' && !isVideoUrl(finalUrl)) {
-    existingEl.src = getOptimizedImageUrl(finalUrl, 1000);
+  } else if (existingEl && existingEl.tagName === 'IMG' && !isVid && existingEl.getAttribute('src') !== targetSrc) {
+    existingEl.src = targetSrc;
   }
 
   const resetBtn = document.getElementById('hero-avatar-reset-btn');
@@ -813,6 +880,9 @@ function renderAvatarSlotEl(container, slotKey) {
   const url = avatars[slotKey] || '';
   const isBusy = uploadingAvatarSlots.has(slotKey);
   const isAdmin = Boolean(getAdminToken());
+  const renderSig = `${url}|${isBusy ? 1 : 0}|${isAdmin ? 1 : 0}`;
+  if (container.dataset.avatarSig === renderSig) return;
+  container.dataset.avatarSig = renderSig;
   const accentColors = colorStyles[meta.theme] || colorStyles.rose;
   const inputId = `avatar-file-${slotKey}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -1244,14 +1314,15 @@ function buildProfilePayload(overrides = {}) {
   };
 }
 
-async function loadProfileData() {
-  try {
-    const res = await fetch('/api/profile');
-    if (res.ok) {
-      const p = await res.json();
-      if (p && Object.keys(p).length > 0) currentProfile = p;
-    }
-  } catch {}
+function applyProfileToDom(profileObj) {
+  if (profileObj && typeof profileObj === 'object' && Object.keys(profileObj).length > 0) {
+    currentProfile = profileObj;
+  }
+
+  const serialized = JSON.stringify(currentProfile || {});
+  if (profileAppliedOnce && serialized === lastAppliedProfileJson) return;
+  lastAppliedProfileJson = serialized;
+  profileAppliedOnce = true;
 
   if (currentProfile.badge && document.getElementById('hero-badge')) document.getElementById('hero-badge').textContent = currentProfile.badge;
   if (currentProfile.name && document.getElementById('hero-name')) document.getElementById('hero-name').textContent = currentProfile.name;
@@ -1267,7 +1338,27 @@ async function loadProfileData() {
   applyHeroHudToDom();
   renderAllAvatarSlots();
   renderPerspectivesBento();
-  renderFloatingSocialDock();
+}
+
+async function loadProfileData() {
+  const cached = readSessionCache(PROFILE_CACHE_KEY);
+  if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+    applyProfileToDom(cached);
+  }
+
+  try {
+    const res = await fetch('/api/profile');
+    if (res.ok) {
+      const p = await res.json();
+      if (p && Object.keys(p).length > 0) {
+        writeSessionCache(PROFILE_CACHE_KEY, p);
+        applyProfileToDom(p);
+        return;
+      }
+    }
+  } catch {}
+
+  if (!profileAppliedOnce) applyProfileToDom(currentProfile);
 }
 
 function openProfileEditor() {
@@ -1361,6 +1452,7 @@ async function uploadAvatarForSlot(slotKey, file) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Failed to save avatar to database');
     currentProfile = payload;
+    writeSessionCache(PROFILE_CACHE_KEY, payload);
   } catch (err) {
     alert('Error uploading avatar: ' + err.message);
   } finally {
@@ -1394,6 +1486,7 @@ async function resetAvatarForSlot(slotKey, clearToEmpty = false) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Failed to ${actionLabel.toLowerCase()} avatar`);
     currentProfile = payload;
+    writeSessionCache(PROFILE_CACHE_KEY, payload);
   } catch (err) {
     alert(`Error ${actionLabel.toLowerCase()}ing avatar: ` + err.message);
   } finally {
@@ -1453,7 +1546,8 @@ async function saveProfileChanges(e) {
     });
     if (!res.ok) throw new Error('Failed to save profile');
     currentProfile = payload;
-    await loadProfileData();
+    writeSessionCache(PROFILE_CACHE_KEY, payload);
+    applyProfileToDom(payload);
     closeProfileEditor();
   } catch (err) {
     alert(err.message);
@@ -1558,34 +1652,35 @@ function removeEditorItem(type, index) {
   renderEditorImagesPreview();
 }
 
-async function reloadAllGrids() {
+async function reloadAllGrids(forceRefresh = false) {
   const entries = Array.from(registeredGrids.entries());
-  if (entries.length === 0) { await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit); return; }
+  if (entries.length === 0) {
+    await loadPortfolioItems(activeContainerId, activeCategoryFilter, activeLimit, { _forceRefresh: forceRefresh });
+    return;
+  }
+  if (forceRefresh) {
+    clearItemsCache();
+    const maxLimit = entries.reduce((max, [, cfg]) => {
+      const needed = cfg.category === 'all' ? cfg.limit : Math.max(cfg.limit * 5, 150);
+      return Math.max(max, needed);
+    }, 150);
+    let freshItems = loadedItems;
+    let apiOk = false;
+    try {
+      freshItems = await fetchItemsCached(maxLimit, true);
+      apiOk = true;
+    } catch {}
+    for (const [id, cfg] of entries) {
+      const grid = document.getElementById(id);
+      if (grid) renderPortfolioGrid(id, grid, freshItems, cfg.category, cfg.limit, cfg.options || {}, apiOk);
+    }
+    return;
+  }
   await Promise.all(entries.map(([id, cfg]) => loadPortfolioItems(id, cfg.category, cfg.limit, cfg.options || {})));
 }
 
-async function loadPortfolioItems(containerId, category = 'all', limit = 50, options = {}) {
-  activeContainerId = containerId;
-  activeCategoryFilter = category;
-  activeLimit = limit;
-
-  const grid = document.getElementById(containerId);
-  if (!grid) return;
-  registeredGrids.set(containerId, { category, limit, options });
-
-  const fetchLimit = category === 'all' ? limit : Math.max(limit * 5, 150);
-  let items = [];
-  let apiFailed = false;
-  try {
-    const res = await fetch(`/api/items?limit=${fetchLimit}`);
-    if (!res.ok) throw new Error('API error');
-    const data = await res.json();
-    items = data.items || [];
-  } catch {
-    apiFailed = true;
-    items = loadedItems;
-  }
-
+function renderPortfolioGrid(containerId, grid, rawItems, category, limit, options = {}, isFromNetwork = false) {
+  let items = rawItems || [];
   if (category !== 'all') {
     const allowed = category.toLowerCase().split(',').map(c => c.trim());
     items = items.filter(i => allowed.includes(String(i.category || '').toLowerCase()));
@@ -1593,7 +1688,7 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
   const sortDir = options.sortOrder === 'asc' ? 'asc' : 'desc';
   items = sortItemsByEntryDate(items, sortDir).slice(0, limit);
 
-  if (!apiFailed) {
+  if (isFromNetwork || loadedItems.length === 0) {
     const byId = new Map(loadedItems.map(i => [String(i.id), i]));
     items.forEach(i => byId.set(String(i.id), i));
     loadedItems = Array.from(byId.values());
@@ -1619,46 +1714,83 @@ async function loadPortfolioItems(containerId, category = 'all', limit = 50, opt
     `;
   };
 
+  let nextHtml = '';
   if (items.length === 0) {
     const emptyStyle = colorStyles[sectionAccent || 'rose'] || colorStyles.rose;
     const defaultAddCategory = options.addCategory || (category !== 'all' ? category.split(',')[0].trim() : 'Projects');
     const emptySpan = options.viewAllHref ? 'sm:col-span-1 xl:col-span-2' : 'col-span-full';
-    grid.innerHTML = `
+    nextHtml = `
       <div class="empty-state-card liquid-glass ${emptyStyle.themeClass} rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[220px] ${emptySpan}">
         <p class="text-sm text-slate-300 font-medium">${escapeHtml(options.emptyLabel || 'No entries added here yet.')}</p>
         ${isAdmin ? `<button type="button" onclick="openItemEditor(null, '${escapeHtml(defaultAddCategory)}')" class="mt-4 px-4 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">+ Add First Entry</button>` : `<p class="text-xs text-slate-500 mt-1">New stories will appear here soon.</p>`}
       </div>
       ${buildViewAllCard()}
     `;
-    if (typeof window.onPortfolioGridRendered === 'function') window.onPortfolioGridRendered(containerId, grid);
-    return;
+  } else {
+    nextHtml = items.map(item => {
+      const images = parseItemImages(item.image_url);
+      const coverImg = images[0] || '';
+      const coverPos = parsePhotoPositions(item.cover_position, images.length)[0] || 'center center';
+      const extraCount = images.length > 1 ? images.length - 1 : 0;
+      const st = colorStyles[getCategoryAccent(item.category, sectionAccent)] || colorStyles.rose;
+      const dateLabel = formatEntryDateLabel(item.date);
+      return `
+        <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
+          ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
+          <div>
+            ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(getOptimizedImageUrl(coverImg, 600))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('div')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
+              <span class="text-[11px] text-slate-400 truncate">${escapeHtml(dateLabel)}</span>
+            </div>
+            <h3 class="font-display text-base sm:text-lg font-bold text-white ${st.hoverText} transition mb-1.5 line-clamp-2">${escapeHtml(item.title)}</h3>
+            <p class="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(item.summary)}</p>
+          </div>
+          <div class="mt-4 text-xs font-medium ${st.text} flex items-center gap-1">Read story <span class="group-hover:translate-x-1 transition-transform">→</span></div>
+        </article>
+      `;
+    }).join('') + buildViewAllCard();
   }
 
-  grid.innerHTML = items.map(item => {
-    const images = parseItemImages(item.image_url);
-    const coverImg = images[0] || '';
-    const coverPos = parsePhotoPositions(item.cover_position, images.length)[0] || 'center center';
-    const extraCount = images.length > 1 ? images.length - 1 : 0;
-    const st = colorStyles[getCategoryAccent(item.category, sectionAccent)] || colorStyles.rose;
-    const dateLabel = formatEntryDateLabel(item.date);
-    return `
-      <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
-        ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
-        <div>
-          ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(getOptimizedImageUrl(coverImg, 600))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('div')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
-            <span class="text-[11px] text-slate-400 truncate">${escapeHtml(dateLabel)}</span>
-          </div>
-          <h3 class="font-display text-base sm:text-lg font-bold text-white ${st.hoverText} transition mb-1.5 line-clamp-2">${escapeHtml(item.title)}</h3>
-          <p class="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(item.summary)}</p>
-        </div>
-        <div class="mt-4 text-xs font-medium ${st.text} flex items-center gap-1">Read story <span class="group-hover:translate-x-1 transition-transform">→</span></div>
-      </article>
-    `;
-  }).join('') + buildViewAllCard();
+  if (grid._lastHtml !== nextHtml) {
+    grid._lastHtml = nextHtml;
+    grid.innerHTML = nextHtml;
+    if (typeof window.onPortfolioGridRendered === 'function') window.onPortfolioGridRendered(containerId, grid);
+  }
+}
 
-  if (typeof window.onPortfolioGridRendered === 'function') window.onPortfolioGridRendered(containerId, grid);
+async function loadPortfolioItems(containerId, category = 'all', limit = 50, options = {}) {
+  activeContainerId = containerId;
+  activeCategoryFilter = category;
+  activeLimit = limit;
+
+  const grid = document.getElementById(containerId);
+  if (!grid) return;
+  const cleanOptions = { ...options };
+  const forceRefresh = Boolean(cleanOptions._forceRefresh);
+  delete cleanOptions._forceRefresh;
+  registeredGrids.set(containerId, { category, limit, options: cleanOptions });
+
+  const fetchLimit = category === 'all' ? limit : Math.max(limit * 5, 150);
+
+  if (!forceRefresh) {
+    const cached = readSessionCache(ITEMS_CACHE_KEY);
+    if (cached && Array.isArray(cached.items) && cached.items.length > 0 && (cached.limit >= fetchLimit || cached.limit >= 100)) {
+      renderPortfolioGrid(containerId, grid, cached.items, category, limit, cleanOptions, false);
+    }
+  }
+
+  let items = [];
+  let apiOk = false;
+  try {
+    items = await fetchItemsCached(fetchLimit, forceRefresh);
+    apiOk = true;
+  } catch {
+    items = loadedItems;
+  }
+
+  renderPortfolioGrid(containerId, grid, items, category, limit, cleanOptions, apiOk);
+
   const postId = new URLSearchParams(window.location.search).get('post');
   if (postId && !currentPostId) openModal(postId, false);
 }
@@ -1833,7 +1965,8 @@ async function savePortfolioItem(e) {
     editorPendingFiles.forEach(p => URL.revokeObjectURL(p.previewUrl));
     editorPendingFiles = [];
     closeItemEditor();
-    await reloadAllGrids();
+    clearItemsCache();
+    await reloadAllGrids(true);
   } catch (err) {
     alert(err.message);
   } finally {
@@ -1851,7 +1984,8 @@ async function deletePortfolioItem(id) {
     });
     if (!res.ok) throw new Error('Delete failed');
     loadedItems = loadedItems.filter(i => String(i.id) !== String(id));
-    await reloadAllGrids();
+    clearItemsCache();
+    await reloadAllGrids(true);
   } catch (err) {
     alert(err.message);
   }
@@ -2069,8 +2203,10 @@ window.addEventListener('popstate', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   checkAdminState();
-  applyHeroHudToDom();
-  renderAllAvatarSlots();
+  if (!profileAppliedOnce) {
+    applyHeroHudToDom();
+    renderAllAvatarSlots();
+  }
   if (window.location.search.includes('admin') && !getAdminToken()) openAdminLogin();
   const modal = document.getElementById('article-modal');
   if (modal) modal.addEventListener('click', e => { if (e.target.id === 'article-modal') closeModal(); });
