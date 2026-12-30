@@ -578,14 +578,14 @@ body {
   transform: translateY(0);
 }
 
-/* Admin Edit Mode Highlight (respect .hidden toggles) */
-body.admin-active .admin-only:not(.hidden) {
+/* Admin Edit Mode Highlight */
+body.admin-active .admin-only {
   display: inline-flex !important;
 }
-body.admin-active .admin-flex:not(.hidden) {
+body.admin-active .admin-flex {
   display: flex !important;
 }
-body.admin-active .admin-block:not(.hidden) {
+body.admin-active .admin-block {
   display: block !important;
 }
 

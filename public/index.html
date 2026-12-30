@@ -27,7 +27,7 @@
     }
   </script>
   <script>try{if(localStorage.getItem('cjs_theme')==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}}catch{}</script>
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body class="home-page min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
@@ -52,11 +52,12 @@
   </nav>
 
   <!-- Admin Status Floating Bar -->
-  <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-4 py-2.5 flex items-center gap-3 border border-rose-500/40">
-    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-    <span class="text-xs font-medium text-white">Admin Mode</span>
-    <button onclick="openProfileEditor()" class="text-xs px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 transition">Edit Intro</button>
-    <button onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300 hover:bg-white/20 transition">Exit</button>
+  <div id="admin-toolbar" class="hidden fixed bottom-5 right-5 z-50 glass-pill rounded-full px-3.5 sm:px-4 py-2 flex items-center gap-2 sm:gap-2.5 border border-rose-500/40 whitespace-nowrap">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+    <span class="text-xs font-medium text-white hidden sm:inline">Admin Mode</span>
+    <button type="button" onclick="openItemEditor(null, 'Projects')" class="text-xs px-3 py-1 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-500 transition">+ Add Post</button>
+    <button type="button" onclick="openProfileEditor()" class="text-xs px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 transition">Edit Intro</button>
+    <button type="button" onclick="adminLogout()" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-slate-300 hover:bg-white/20 transition">Exit</button>
   </div>
 
   <!-- ================= STAGE 1: FULL-SCREEN HERO ================= -->
