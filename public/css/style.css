@@ -973,6 +973,14 @@ html.light .bg-slate-900\/95.text-cyan-300 {
   color: #67e8f9;
 }
 
+html.light .bg-slate-900\/95.text-amber-300 {
+  color: #fcd34d;
+}
+
+html.light .bg-slate-900\/95.text-emerald-300 {
+  color: #6ee7b7;
+}
+
 html.light .bg-slate-900\/95.text-red-300 {
   color: #fca5a5;
 }

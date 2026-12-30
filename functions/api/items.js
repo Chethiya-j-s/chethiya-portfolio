@@ -290,18 +290,47 @@ async function cleanupUnreferencedUrls(env, candidateUrls, excludeId = null) {
   }
 }
 
+let itemsVisibilityColumnReady = false;
+
+async function ensureItemsVisibilityColumn(env) {
+  if (itemsVisibilityColumnReady) return;
+  try {
+    await env.DB.prepare('ALTER TABLE items ADD COLUMN is_hidden INTEGER DEFAULT 0').run();
+  } catch (err) {
+    if (!/duplicate column/i.test(err?.message || '')) {
+      console.error('ensureItemsVisibilityColumn error:', err);
+      return;
+    }
+  }
+  itemsVisibilityColumnReady = true;
+}
+
+function normalizeIsHidden(val) {
+  return (val === true || val === 1 || val === '1' || val === 'true') ? 1 : 0;
+}
+
+function isItemHidden(row) {
+  return Number(row?.is_hidden) === 1;
+}
+
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const id = (url.searchParams.get('id') || '').trim();
   const category = (url.searchParams.get('category') || '').trim();
   const parsedLimit = parseInt(url.searchParams.get('limit') || '50', 10);
   const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 200) : 50;
+  const responseHeaders = { 'Cache-Control': 'no-store' };
 
   try {
+    await ensureItemsVisibilityColumn(env);
+    const isAdmin = await verifyAdmin(request, env);
+
     if (id) {
       const item = await env.DB.prepare('SELECT * FROM items WHERE id = ?').bind(id).first();
-      if (!item) return Response.json({ error: 'Not found' }, { status: 404 });
-      return Response.json({ item });
+      if (!item || (isItemHidden(item) && !isAdmin)) {
+        return Response.json({ error: 'Not found' }, { status: 404, headers: responseHeaders });
+      }
+      return Response.json({ item }, { headers: responseHeaders });
     }
 
     const stmt = (category && category.toLowerCase() !== 'all')
@@ -309,11 +338,14 @@ export async function onRequestGet({ request, env }) {
       : env.DB.prepare('SELECT * FROM items');
 
     const { results } = await stmt.all();
-    const sorted = sortItemsByEntryDate(results || [], 'desc').slice(0, limit);
-    return Response.json({ items: sorted });
+    const visibleRows = isAdmin
+      ? (results || [])
+      : (results || []).filter(row => !isItemHidden(row));
+    const sorted = sortItemsByEntryDate(visibleRows, 'desc').slice(0, limit);
+    return Response.json({ items: sorted }, { headers: responseHeaders });
   } catch (err) {
     console.error('GET /api/items error:', err);
-    return Response.json({ error: 'Failed to load items' }, { status: 500 });
+    return Response.json({ error: 'Failed to load items' }, { status: 500, headers: responseHeaders });
   }
 }
 
@@ -330,11 +362,14 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
     }
 
-    const { id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date } = body || {};
+    await ensureItemsVisibilityColumn(env);
+
+    const { id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date, is_hidden } = body || {};
     const cleanCategory = String(category || '').trim();
     const cleanTitle = String(title || '').trim();
     const cleanSummary = String(summary || '').trim();
     const cleanContent = String(content ?? cleanSummary).trim();
+    const cleanIsHidden = normalizeIsHidden(is_hidden);
 
     if (!cleanCategory || !cleanTitle || !cleanSummary) {
       return Response.json({ error: 'Category, title, and summary are required' }, { status: 400 });
@@ -357,6 +392,11 @@ export async function onRequestPost({ request, env }) {
       }
 
       await runWithSchemaFallback([
+        () => env.DB.prepare(`
+          UPDATE items
+          SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, cover_position = ?, link = ?, link_label = ?, links_json = ?, date = ?, is_hidden = ?
+          WHERE id = ?
+        `).bind(cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, coverPos, cleanLink, cleanLabel, linksJson, cleanDate, cleanIsHidden, savedId).run(),
         () => env.DB.prepare(`
           UPDATE items
           SET category = ?, title = ?, summary = ?, content = ?, image_url = ?, cover_position = ?, link = ?, link_label = ?, links_json = ?, date = ?
@@ -386,6 +426,10 @@ export async function onRequestPost({ request, env }) {
 
       await runWithSchemaFallback([
         () => env.DB.prepare(`
+          INSERT INTO items (id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date, is_hidden, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(savedId, cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, coverPos, cleanLink, cleanLabel, linksJson, cleanDate, cleanIsHidden, now).run(),
+        () => env.DB.prepare(`
           INSERT INTO items (id, category, title, summary, content, image_url, cover_position, link, link_label, links_json, date, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).bind(savedId, cleanCategory, cleanTitle, cleanSummary, cleanContent, cleanImageUrl, coverPos, cleanLink, cleanLabel, linksJson, cleanDate, now).run(),
@@ -412,6 +456,37 @@ export async function onRequestPost({ request, env }) {
   } catch (err) {
     console.error('POST /api/items error:', err);
     return Response.json({ error: 'Failed to save item' }, { status: 500 });
+  }
+}
+
+export async function onRequestPatch({ request, env }) {
+  if (!(await verifyAdmin(request, env))) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    await ensureItemsVisibilityColumn(env);
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
+    }
+
+    const savedId = String(body?.id || '').trim();
+    if (!savedId) return Response.json({ error: 'Missing ID' }, { status: 400 });
+
+    const existing = await env.DB.prepare('SELECT id FROM items WHERE id = ?').bind(savedId).first();
+    if (!existing) return Response.json({ error: 'Not found' }, { status: 404 });
+
+    const cleanIsHidden = normalizeIsHidden(body?.is_hidden);
+    await env.DB.prepare('UPDATE items SET is_hidden = ? WHERE id = ?').bind(cleanIsHidden, savedId).run();
+
+    return Response.json({ success: true, id: savedId, is_hidden: cleanIsHidden });
+  } catch (err) {
+    console.error('PATCH /api/items error:', err);
+    return Response.json({ error: 'Failed to update visibility' }, { status: 500 });
   }
 }
 

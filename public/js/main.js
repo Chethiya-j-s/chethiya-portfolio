@@ -80,8 +80,12 @@ async function fetchItemsCached(fetchLimit, forceRefresh = false) {
     }
   }
 
+  const token = getAdminToken();
   const requestLimit = forceRefresh ? fetchLimit : Math.max(fetchLimit, 150);
-  const reqPromise = fetch(`/api/items?limit=${requestLimit}`, forceRefresh ? { cache: 'no-store' } : undefined)
+  const reqPromise = fetch(`/api/items?limit=${requestLimit}`, {
+    ...(forceRefresh ? { cache: 'no-store' } : {}),
+    ...(token ? { headers: { 'Authorization': `Bearer ${token}` } } : {})
+  })
     .then(async (res) => {
       if (!res.ok) throw new Error('API error');
       const data = await res.json();
@@ -626,8 +630,9 @@ async function submitAdminLogin(e) {
     localStorage.setItem('cs_admin_token', data.token);
     closeAdminLogin();
     checkAdminState();
+    clearItemsCache();
     renderAllAvatarSlots();
-    await reloadAllGrids();
+    await reloadAllGrids(true);
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -637,8 +642,9 @@ async function submitAdminLogin(e) {
 function adminLogout() {
   localStorage.removeItem('cs_admin_token');
   checkAdminState();
+  clearItemsCache();
   renderAllAvatarSlots();
-  reloadAllGrids();
+  reloadAllGrids(true);
 }
 
 window.addEventListener('keydown', (e) => {
@@ -1836,13 +1842,18 @@ function renderPortfolioGrid(containerId, grid, rawItems, category, limit, optio
       const extraCount = images.length > 1 ? images.length - 1 : 0;
       const st = colorStyles[getCategoryAccent(item.category, sectionAccent)] || colorStyles.rose;
       const dateLabel = formatEntryDateLabel(item.date);
+      const isHidden = Number(item.is_hidden) === 1;
+      const hiddenCardCls = isHidden ? 'opacity-75 border-dashed border-amber-400/50' : '';
       return `
-        <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
-          ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
+        <article onclick="openModal('${escapeHtml(item.id)}')" class="liquid-glass ${st.themeClass} ${hiddenCardCls} rounded-3xl p-5 cursor-pointer flex flex-col justify-between group reveal relative">
+          ${isAdmin ? `<div onclick="event.stopPropagation()" class="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5"><button type="button" onclick="toggleItemVisibility('${escapeHtml(item.id)}', ${isHidden ? 0 : 1})" title="${isHidden ? 'Make visible to public' : 'Hide from public'}" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 ${isHidden ? 'text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/20' : 'text-amber-300 border border-amber-400/30 hover:bg-amber-500/20'}">${isHidden ? 'Show' : 'Hide'}</button><button type="button" onclick="openItemEditor('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/20">✏️ Edit</button><button type="button" onclick="deletePortfolioItem('${escapeHtml(item.id)}')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-900/95 text-red-300 border border-red-400/30 hover:bg-red-500/20">🗑️</button></div>` : ''}
           <div>
             ${coverImg ? `<div class="mb-3.5 rounded-2xl overflow-hidden h-40 border border-white/10 relative"><img src="${escapeHtml(getOptimizedImageUrl(coverImg, 600))}" loading="lazy" decoding="async" alt="${escapeHtml(item.title)}" onerror="this.closest('div')?.classList.add('hidden')" style="object-position: ${escapeHtml(coverPos)};" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">${extraCount > 0 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/80 backdrop-blur-md text-white border border-white/15">+${extraCount}</span>` : ''}</div>` : ''}
             <div class="flex items-center justify-between gap-2 mb-2.5">
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${st.pill}">${escapeHtml(item.category)}</span>
+                ${isHidden ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">Hidden</span>` : ''}
+              </div>
               <span class="text-[11px] text-slate-400 truncate">${escapeHtml(dateLabel)}</span>
             </div>
             <h3 class="font-display text-base sm:text-lg font-bold text-white ${st.hoverText} transition mb-1.5 line-clamp-2">${escapeHtml(item.title)}</h3>
@@ -1986,6 +1997,8 @@ function openItemEditor(editId = null, defaultCategory = null) {
     const existingUrls = parseItemImages(item.image_url);
     const existingPositions = parsePhotoPositions(item.cover_position, existingUrls.length);
     editorExistingImages = existingUrls.map((url, idx) => ({ url, pos: existingPositions[idx] || 'center center' }));
+    const hiddenEl = document.getElementById('item-is-hidden');
+    if (hiddenEl) hiddenEl.checked = Number(item.is_hidden) === 1;
   } else {
     heading.textContent = 'Add New Entry';
     document.getElementById('item-id').value = '';
@@ -2000,6 +2013,8 @@ function openItemEditor(editId = null, defaultCategory = null) {
     if (linkLabelEl) linkLabelEl.value = '';
     renderItemLinksEditorList([]);
     editorExistingImages = [];
+    const hiddenEl = document.getElementById('item-is-hidden');
+    if (hiddenEl) hiddenEl.checked = false;
   }
 
   renderEditorImagesPreview();
@@ -2054,7 +2069,8 @@ async function savePortfolioItem(e) {
       cover_position: coverPosition,
       link: primaryLink,
       link_label: primaryLabel,
-      links_json: JSON.stringify(itemLinks)
+      links_json: JSON.stringify(itemLinks),
+      is_hidden: document.getElementById('item-is-hidden')?.checked ? 1 : 0
     };
 
     const res = await fetch('/api/items', {
@@ -2074,6 +2090,23 @@ async function savePortfolioItem(e) {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Publish Entry';
+  }
+}
+
+async function toggleItemVisibility(id, nextHidden) {
+  try {
+    const res = await fetch('/api/items', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getAdminToken()}` },
+      body: JSON.stringify({ id, is_hidden: nextHidden ? 1 : 0 })
+    });
+    if (!res.ok) throw new Error('Failed to update post visibility');
+    const target = loadedItems.find(i => String(i.id) === String(id));
+    if (target) target.is_hidden = nextHidden ? 1 : 0;
+    clearItemsCache();
+    await reloadAllGrids(true);
+  } catch (err) {
+    alert(err.message);
   }
 }
 
@@ -2199,7 +2232,8 @@ async function openModal(id, updateUrl = true) {
   let item = loadedItems.find(i => String(i.id) === String(id));
   if (!item) {
     try {
-      const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`);
+      const token = getAdminToken();
+      const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`, token ? { headers: { 'Authorization': `Bearer ${token}` } } : undefined);
       if (res.ok) {
         const data = await res.json();
         item = data.item || (Array.isArray(data.items) ? data.items[0] : null);

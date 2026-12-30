@@ -16,7 +16,7 @@
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
   <script>try { if (localStorage.getItem('cjs_theme') === 'light') { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light'); } } catch { }</script>
-  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="css/style.css?v=17">
 </head>
 
 <body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
@@ -312,7 +312,8 @@
       const container = document.getElementById('post-container');
       if (!id) { container.innerHTML = '<p class="text-slate-400">Post not found.</p>'; return; }
       try {
-        const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`);
+        const adminToken = localStorage.getItem('cs_admin_token');
+        const res = await fetch(`/api/items?id=${encodeURIComponent(id)}`, adminToken ? { headers: { 'Authorization': `Bearer ${adminToken}` } } : undefined);
         const data = await res.json();
         const item = data.item;
         if (!res.ok || !item) throw new Error('Not found');
