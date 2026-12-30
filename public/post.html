@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,23 +9,39 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet">
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
-  <script>try{if(localStorage.getItem('cjs_theme')==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}}catch{}</script>
+  <script>try { if (localStorage.getItem('cjs_theme') === 'light') { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light'); } } catch { }</script>
   <link rel="stylesheet" href="css/style.css?v=16">
 </head>
+
 <body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
   <main class="relative z-20 max-w-4xl mx-auto px-5 pt-16 pb-24">
     <div class="flex items-center justify-between gap-3 mb-8">
-      <a id="back-link" href="index.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-rose-400 transition">← Back to Home</a>
+      <a id="back-link" href="index.html"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-rose-400 transition">←
+        Back to Home</a>
       <div class="flex items-center gap-2">
-        <button type="button" onclick="toggleSiteTheme()" aria-label="Switch theme" title="Switch Light / Dark theme" class="theme-toggle-btn">
-          <svg class="theme-icon-sun w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-          <svg class="theme-icon-moon w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <button type="button" onclick="toggleSiteTheme()" aria-label="Switch theme" title="Switch Light / Dark theme"
+          class="theme-toggle-btn">
+          <svg class="theme-icon-sun w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg class="theme-icon-moon w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
         </button>
-        <button type="button" id="copy-post-url-btn" onclick="copyCurrentPostUrl()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-white transition">Copy Link</button>
+        <button type="button" id="copy-post-url-btn" onclick="copyCurrentPostUrl()"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-pill text-xs text-slate-200 hover:text-white transition">Copy
+          Link</button>
       </div>
     </div>
     <article id="post-container" class="editorial-panel rounded-3xl p-7 sm:p-10">
@@ -69,7 +86,7 @@
           try {
             const parsed = JSON.parse(trimmed);
             if (Array.isArray(parsed)) list = parsed.map(isSafeObjectPosition);
-          } catch {}
+          } catch { }
         } else if (trimmed) {
           list = [isSafeObjectPosition(trimmed)];
         }
@@ -104,7 +121,7 @@
         try {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) list = parsed;
-        } catch {}
+        } catch { }
       }
       const normalized = list
         .map(l => ({
@@ -174,11 +191,11 @@
       root._themeTimer = setTimeout(() => root.classList.remove('theme-transition'), 320);
       root.classList.toggle('light', isLight);
       root.classList.toggle('dark', !isLight);
-      try { localStorage.setItem('cjs_theme', isLight ? 'light' : 'dark'); } catch {}
+      try { localStorage.setItem('cjs_theme', isLight ? 'light' : 'dark'); } catch { }
     }
 
     function copyCurrentPostUrl() {
-      navigator.clipboard?.writeText(window.location.href).catch(() => {});
+      navigator.clipboard?.writeText(window.location.href).catch(() => { });
       const btn = document.getElementById('copy-post-url-btn');
       if (!btn) return;
       btn.textContent = 'Copied!';
@@ -338,9 +355,9 @@
         const linksHtml = itemLinks.length ? `
           <div class="mt-6 pt-5 border-t border-white/10 flex flex-wrap gap-3">
             ${itemLinks.map(l => {
-              const lbl = l.label || theme.defaultLinkLabel;
-              return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-6 py-3 rounded-full ${theme.btn} font-semibold text-xs transition">${escapeHtml(lbl)} <svg class="inline-block w-[0.95em] h-[0.95em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>`;
-            }).join('')}
+          const lbl = l.label || theme.defaultLinkLabel;
+          return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-6 py-3 rounded-full ${theme.btn} font-semibold text-xs transition">${escapeHtml(lbl)} <svg class="inline-block w-[0.95em] h-[0.95em] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>`;
+        }).join('')}
           </div>
         ` : '';
 
@@ -363,4 +380,5 @@
     loadSinglePost();
   </script>
 </body>
+
 </html>
