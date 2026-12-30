@@ -16,7 +16,7 @@
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
   <script>try { if (localStorage.getItem('cjs_theme') === 'light') { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light'); } } catch { }</script>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 
 <body class="theme-rose min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
@@ -171,6 +171,16 @@
           badge: 'bg-amber-400/20 text-amber-300 border-amber-400/20',
           btn: 'bg-amber-400 text-slate-950 hover:bg-amber-300',
           defaultLinkLabel: 'View Link'
+        };
+      }
+      if (key.includes('community') || key.includes('volunteer') || key.includes('contribution')) {
+        return {
+          themeClass: 'theme-emerald',
+          backHref: 'community.html',
+          backLabel: '← Back to Community',
+          badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/20',
+          btn: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400',
+          defaultLinkLabel: 'View Contribution'
         };
       }
       return {
@@ -342,7 +352,7 @@
         ` : '';
 
         const theme = getCategoryTheme(item.category);
-        document.body.classList.remove('theme-rose', 'theme-cyan', 'theme-amber');
+        document.body.classList.remove('theme-rose', 'theme-cyan', 'theme-amber', 'theme-emerald');
         document.body.classList.add(theme.themeClass);
 
         const backLink = document.getElementById('back-link');

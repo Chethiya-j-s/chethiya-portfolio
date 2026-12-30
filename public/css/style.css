@@ -205,6 +205,14 @@ body {
   --sec-soft: rgba(245, 158, 11, 0.13);
 }
 
+.theme-emerald {
+  --sec-accent: #34d399;
+  --sec-accent-rgb: 52, 211, 153;
+  --sec-glow: rgba(16, 185, 129, 0.24);
+  --sec-border: rgba(52, 211, 153, 0.42);
+  --sec-soft: rgba(16, 185, 129, 0.13);
+}
+
 .seq-section {
   contain: layout style;
 }
@@ -705,6 +713,10 @@ html.light body.theme-amber {
   background: radial-gradient(circle at 50% 18%, #fef3c7 0%, #fcfaf4 42%, #f1f5f9 100%);
 }
 
+html.light body.theme-emerald {
+  background: radial-gradient(circle at 50% 18%, #d1fae5 0%, #f3fbf7 42%, #eef2f6 100%);
+}
+
 html.light .portfolio-giant-text {
   color: rgba(225, 29, 72, 0.14);
   -webkit-text-stroke: 2px rgba(225, 29, 72, 0.34);
@@ -966,6 +978,10 @@ html.light .group:hover .group-hover\:text-cyan-300 {
 
 html.light .group:hover .group-hover\:text-amber-300 {
   color: #b45309;
+}
+
+html.light .group:hover .group-hover\:text-emerald-300 {
+  color: #047857;
 }
 
 /* Keep badges overlaid on dark/photo containers high-contrast */

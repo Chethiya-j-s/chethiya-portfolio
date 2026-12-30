@@ -13,7 +13,7 @@
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Space Grotesk', 'sans-serif'], hero: ['Anton', 'sans-serif'] } } } }
   </script>
   <script>try{if(localStorage.getItem('cjs_theme')==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}}catch{}</script>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
   <style>
     .subpage-avatar-stage {
       display: flex;
@@ -73,14 +73,15 @@
   </style>
 </head>
 <body class="theme-amber min-h-screen antialiased hud-frame selection:bg-amber-400/40 selection:text-white">
-  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-2xl">
-    <div class="glass-pill rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-2 text-[11px] sm:text-sm">
-      <a href="index.html" class="font-display font-bold tracking-wider text-xs sm:text-sm text-white flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></span>CHETHIYA</a>
-      <div class="flex items-center gap-2 sm:gap-5 text-slate-300 font-medium">
+  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-3xl">
+    <div class="glass-pill rounded-full px-2.5 sm:px-5 py-2 flex items-center justify-between gap-1.5 sm:gap-3 text-[10px] sm:text-sm">
+      <a href="index.html" class="font-display font-bold tracking-normal sm:tracking-wider text-[10px] sm:text-sm text-white flex items-center gap-1 sm:gap-2 shrink-0 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></span>CHETHIYA</a>
+      <div class="flex items-center gap-1.5 sm:gap-4 text-[9.5px] sm:text-sm text-slate-300 font-medium whitespace-nowrap">
         <a href="index.html" class="hover:text-rose-400 transition">Home</a>
         <a href="academics.html" class="hover:text-rose-400 transition">Academics</a>
         <a href="sports.html" class="hover:text-cyan-400 transition">Sports</a>
         <a href="creative.html" class="text-white">Creative</a>
+        <a href="community.html" class="hover:text-emerald-400 transition">Community</a>
         <button type="button" onclick="toggleSiteTheme()" aria-label="Switch theme" title="Switch Light / Dark theme" class="theme-toggle-btn">
           <svg class="theme-icon-sun w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           <svg class="theme-icon-moon w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -101,8 +102,8 @@
       <!-- 1. Title / Header -->
       <header class="w-full lg:col-span-7 min-w-0 mb-2 lg:mb-0 border-b border-white/10 pb-8">
         <span class="px-3 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-300 border border-amber-400/20">Music &amp; Stage</span>
-        <h1 class="subpage-hero-title font-hero-display text-4xl sm:text-6xl text-white mt-4 mb-2 tracking-wide">CREATIVE, STAGE &amp; SERVICE</h1>
-        <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Acoustic music, live sound mixing, stage drama, video editing, and volunteering.</p>
+        <h1 class="subpage-hero-title font-hero-display text-4xl sm:text-6xl text-white mt-4 mb-2 tracking-wide">MUSIC, SINGING &amp; STAGE</h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-2xl">Vocals, acoustic music, live sound mixing, stage drama, and creative media.</p>
         <div class="subpage-hero-line h-px bg-amber-400/40 mt-6"></div>
         <button type="button" onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition mt-5">+ Add Creative Entry</button>
       </header>
@@ -155,7 +156,7 @@
       <form onsubmit="savePortfolioItem(event)" class="space-y-4 text-sm">
         <input type="hidden" id="item-id" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div><label class="text-xs text-slate-400 block mb-1">Category</label><select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white"><option value="Creative">Creative</option><option value="Projects">Projects</option><option value="Certificates">Certificates</option><option value="Sports">Sports</option></select></div>
+          <div><label class="text-xs text-slate-400 block mb-1">Category</label><select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white"><option value="Creative">Creative (Music &amp; Stage)</option><option value="Community">Community &amp; Volunteering</option><option value="Projects">Projects</option><option value="Certificates">Certificates</option><option value="Sports">Sports</option></select></div>
           <div>
             <label class="text-xs text-slate-400 block mb-1">Date / Event</label>
             <div class="space-y-2">
@@ -204,7 +205,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=17"></script>
+  <script src="js/main.js?v=18"></script>
   <script>
     initSubpageHeroAnimation();
     loadProfileData();

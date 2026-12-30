@@ -27,22 +27,23 @@
     }
   </script>
   <script>try{if(localStorage.getItem('cjs_theme')==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}}catch{}</script>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body class="home-page min-h-screen antialiased hud-frame selection:bg-rose-500/40 selection:text-white">
 
   <!-- Minimal Floating Navigation -->
-  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-2xl">
-    <div class="glass-pill rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-2 text-[11px] sm:text-sm">
-      <a href="index.html" class="font-display font-bold tracking-wider text-xs sm:text-sm text-white flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
+  <nav class="fixed top-5 left-1/2 -translate-x-1/2 z-40 w-[96%] max-w-3xl">
+    <div class="glass-pill rounded-full px-2.5 sm:px-5 py-2 flex items-center justify-between gap-1.5 sm:gap-3 text-[10px] sm:text-sm">
+      <a href="index.html" class="font-display font-bold tracking-normal sm:tracking-wider text-[10px] sm:text-sm text-white flex items-center gap-1 sm:gap-2 shrink-0 whitespace-nowrap">
         <span class="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_10px_#e11d48]"></span>
         CHETHIYA
       </a>
-      <div class="flex items-center gap-2 sm:gap-5 text-slate-300 font-medium">
+      <div class="flex items-center gap-1.5 sm:gap-4 text-[9.5px] sm:text-sm text-slate-300 font-medium whitespace-nowrap">
         <a href="index.html" class="text-white">Home</a>
         <a href="academics.html" class="hover:text-rose-400 transition">Academics</a>
         <a href="sports.html" class="hover:text-cyan-400 transition">Sports</a>
         <a href="creative.html" class="hover:text-amber-300 transition">Creative</a>
+        <a href="community.html" class="hover:text-emerald-400 transition">Community</a>
         <button type="button" onclick="toggleSiteTheme()" aria-label="Switch theme" title="Switch Light / Dark theme" class="theme-toggle-btn">
           <svg class="theme-icon-sun w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           <svg class="theme-icon-moon w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -213,12 +214,12 @@
         <div id="preview-sports-grid" class="lg:col-span-8 lg:col-start-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full"></div>
       </section>
 
-      <!-- 3. CREATIVE & VOLUNTEERING (Content Left / Sticky Avatar Right) -->
+      <!-- 3. MUSIC, SINGING & STAGE (Content Left / Sticky Avatar Right) -->
       <section id="section-creative" class="seq-section zigzag-section theme-amber scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start" data-dir="left">
         <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 pb-4 lg:col-span-8 lg:col-start-1">
           <div class="seq-title-block">
-            <p class="text-[11px] uppercase tracking-[0.24em] text-amber-300 mb-1">03 • Arts &amp; Community</p>
-            <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">CREATIVE &amp; VOLUNTEERING</h2>
+            <p class="text-[11px] uppercase tracking-[0.24em] text-amber-300 mb-1">03 • Music &amp; Stage</p>
+            <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">MUSIC, SINGING &amp; STAGE</h2>
           </div>
           <div class="seq-action-block flex items-center gap-2.5">
             <button onclick="openItemEditor(null, 'Creative')" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">+ Add New Item</button>
@@ -236,6 +237,31 @@
         </div>
 
         <div id="preview-creative-grid" class="lg:col-span-8 lg:col-start-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full"></div>
+      </section>
+
+      <!-- 4. COMMUNITY & VOLUNTEERING (Sticky Avatar Left / Content Right) -->
+      <section id="section-community" class="seq-section zigzag-section theme-emerald scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start" data-dir="right">
+        <div class="seq-header relative flex flex-wrap items-end justify-between gap-4 pb-4 lg:col-span-8 lg:col-start-5">
+          <div class="seq-title-block">
+            <p class="text-[11px] uppercase tracking-[0.24em] text-emerald-400 mb-1">04 • Service &amp; Impact</p>
+            <h2 class="font-hero-display text-3xl sm:text-5xl text-white tracking-wide">COMMUNITY &amp; VOLUNTEERING</h2>
+          </div>
+          <div class="seq-action-block flex items-center gap-2.5">
+            <button onclick="openItemEditor(null, 'Community')" class="admin-only hidden items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition">+ Add New Item</button>
+            <a href="community.html" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-emerald-500/90 hover:text-slate-950 border border-white/15 text-xs font-semibold text-white transition">See More →</a>
+          </div>
+          <span class="seq-line pointer-events-none absolute left-0 right-0 bottom-0 h-px bg-emerald-400/30 origin-right"></span>
+        </div>
+
+        <div class="lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:self-stretch">
+          <div class="lg:sticky lg:top-24">
+            <div class="seq-avatar-inner">
+              <div data-avatar-slot="v2_community"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="preview-community-grid" class="lg:col-span-8 lg:col-start-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full"></div>
       </section>
 
     </main>
@@ -354,7 +380,8 @@
               <option value="Projects">Academics &amp; Projects</option>
               <option value="Certificates">Certificates &amp; Awards</option>
               <option value="Sports">Sports &amp; Volleyball</option>
-              <option value="Creative">Music, Drama &amp; Volunteering</option>
+              <option value="Creative">Music, Singing &amp; Stage</option>
+              <option value="Community">Community &amp; Volunteering</option>
               <option value="Blog">Blog / Article</option>
             </select>
           </div>
@@ -407,7 +434,7 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="js/main.js?v=17"></script>
+  <script src="js/main.js?v=18"></script>
 
   <script>
     gsap.registerPlugin(ScrollTrigger);
@@ -533,8 +560,17 @@
       addCategory: 'Creative',
       viewAllHref: 'creative.html',
       viewAllLabel: 'View All Creative',
-      viewAllSub: 'Vocal covers, live audio, drama & volunteering',
+      viewAllSub: 'Vocal covers, acoustic music, live audio & stage drama',
       emptyLabel: 'No creative entries added yet.'
+    });
+
+    loadPortfolioItems('preview-community-grid', 'Community,Volunteering,Contributions', 5, {
+      accent: 'emerald',
+      addCategory: 'Community',
+      viewAllHref: 'community.html',
+      viewAllLabel: 'View All Community',
+      viewAllSub: 'Volunteering, outreach, leadership & contributions',
+      emptyLabel: 'No community entries added yet.'
     });
 
     // Compact Explore & intro fade (once only to prevent scroll thrashing)

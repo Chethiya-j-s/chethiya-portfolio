@@ -146,11 +146,20 @@ const AVATAR_META = {
   },
   v2_creative: {
     label: 'Creative Avatar (v2)',
-    sub: 'Music, Stage & Volunteering',
+    sub: 'Singing, Music & Stage',
     theme: 'amber',
     number: '03',
     defaultUrl: '',
     hint: 'Vocal, acoustic, or stage visual',
+    allowDelete: true
+  },
+  v2_community: {
+    label: 'Community Avatar (v2)',
+    sub: 'Volunteering & Contributions',
+    theme: 'emerald',
+    number: '04',
+    defaultUrl: '',
+    hint: 'Outreach, event, or team visual',
     allowDelete: true
   }
 };
@@ -171,21 +180,28 @@ const defaultPerspectives = [
     color: 'cyan'
   },
   {
-    badge: '03 • Arts & Community',
-    title: 'Creative & Volunteering',
-    desc: 'Vocals, live audio, drama & outreach.',
+    badge: '03 • Music & Stage',
+    title: 'Music, Singing & Stage',
+    desc: 'Vocals, acoustic covers, live audio & stage drama.',
     link: '#section-creative',
     color: 'amber'
+  },
+  {
+    badge: '04 • Service & Impact',
+    title: 'Community & Volunteering',
+    desc: 'Volunteering, outreach, leadership & contributions.',
+    link: '#section-community',
+    color: 'emerald'
   }
 ];
 
 const colorStyles = {
-  blue:    { badge: 'text-sky-300',     dot: 'bg-sky-400',     themeClass: 'theme-cyan',  pill: 'bg-sky-500/15 text-sky-300 border-sky-400/25',       text: 'text-sky-300',     hoverText: 'group-hover:text-sky-300',     btn: 'bg-sky-500 hover:bg-sky-400 text-slate-950' },
-  cyan:    { badge: 'text-cyan-300',    dot: 'bg-cyan-400',    themeClass: 'theme-cyan',  pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',    text: 'text-cyan-300',    hoverText: 'group-hover:text-cyan-300',    btn: 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' },
-  amber:   { badge: 'text-amber-300',   dot: 'bg-amber-400',   themeClass: 'theme-amber', pill: 'bg-amber-500/15 text-amber-300 border-amber-400/25', text: 'text-amber-300',   hoverText: 'group-hover:text-amber-300',   btn: 'bg-amber-400 hover:bg-amber-300 text-slate-950' },
-  purple:  { badge: 'text-purple-300',  dot: 'bg-purple-400',  themeClass: 'theme-rose',  pill: 'bg-purple-500/15 text-purple-300 border-purple-400/25', text: 'text-purple-300', hoverText: 'group-hover:text-purple-300', btn: 'bg-purple-600 hover:bg-purple-500 text-white' },
-  emerald: { badge: 'text-emerald-300', dot: 'bg-emerald-400', themeClass: 'theme-cyan',  pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25', text: 'text-emerald-300', hoverText: 'group-hover:text-emerald-300', btn: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' },
-  rose:    { badge: 'text-rose-300',    dot: 'bg-rose-500',    themeClass: 'theme-rose',  pill: 'bg-rose-500/15 text-rose-300 border-rose-400/25',    text: 'text-rose-300',    hoverText: 'group-hover:text-rose-300',    btn: 'bg-rose-600 hover:bg-rose-500 text-white' }
+  blue:    { badge: 'text-sky-300',     dot: 'bg-sky-400',     themeClass: 'theme-cyan',    pill: 'bg-sky-500/15 text-sky-300 border-sky-400/25',       text: 'text-sky-300',     hoverText: 'group-hover:text-sky-300',     btn: 'bg-sky-500 hover:bg-sky-400 text-slate-950' },
+  cyan:    { badge: 'text-cyan-300',    dot: 'bg-cyan-400',    themeClass: 'theme-cyan',    pill: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/25',    text: 'text-cyan-300',    hoverText: 'group-hover:text-cyan-300',    btn: 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' },
+  amber:   { badge: 'text-amber-300',   dot: 'bg-amber-400',   themeClass: 'theme-amber',   pill: 'bg-amber-500/15 text-amber-300 border-amber-400/25', text: 'text-amber-300',   hoverText: 'group-hover:text-amber-300',   btn: 'bg-amber-400 hover:bg-amber-300 text-slate-950' },
+  purple:  { badge: 'text-purple-300',  dot: 'bg-purple-400',  themeClass: 'theme-rose',    pill: 'bg-purple-500/15 text-purple-300 border-purple-400/25', text: 'text-purple-300', hoverText: 'group-hover:text-purple-300', btn: 'bg-purple-600 hover:bg-purple-500 text-white' },
+  emerald: { badge: 'text-emerald-300', dot: 'bg-emerald-400', themeClass: 'theme-emerald', pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25', text: 'text-emerald-300', hoverText: 'group-hover:text-emerald-300', btn: 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' },
+  rose:    { badge: 'text-rose-300',    dot: 'bg-rose-500',    themeClass: 'theme-rose',    pill: 'bg-rose-500/15 text-rose-300 border-rose-400/25',    text: 'text-rose-300',    hoverText: 'group-hover:text-rose-300',    btn: 'bg-rose-600 hover:bg-rose-500 text-white' }
 };
 
 function escapeHtml(str = '') {
@@ -275,6 +291,7 @@ function getCategoryAccent(category = '', fallbackAccent = '') {
   const key = String(category || '').toLowerCase();
   if (key.includes('sport')) return 'cyan';
   if (key.includes('creative')) return 'amber';
+  if (key.includes('community') || key.includes('volunteer') || key.includes('contribution')) return 'emerald';
   if (key.includes('blog')) return 'purple';
   return 'rose';
 }
@@ -283,6 +300,7 @@ function getDefaultLinkLabel(category = '') {
   const key = String(category || '').toLowerCase();
   if (key.includes('sport')) return 'View Highlight';
   if (key.includes('creative')) return 'View Link';
+  if (key.includes('community') || key.includes('volunteer') || key.includes('contribution')) return 'View Contribution';
   return 'View Project / Certificate';
 }
 
@@ -363,6 +381,9 @@ function getActiveDateBtnClasses() {
   }
   if (document.body.classList.contains('theme-amber')) {
     return 'py-1.5 rounded-lg bg-amber-400 text-slate-950 font-semibold transition';
+  }
+  if (document.body.classList.contains('theme-emerald')) {
+    return 'py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold transition';
   }
   return 'py-1.5 rounded-lg bg-rose-600 text-white font-semibold transition';
 }
@@ -715,7 +736,8 @@ function getBentoData() {
     v2_hero: String(parsedV2Avatars.v2_hero || DEFAULT_HERO_AVATAR).trim(),
     v2_academics: String(parsedV2Avatars.v2_academics || '').trim(),
     v2_sports: String(parsedV2Avatars.v2_sports || '').trim(),
-    v2_creative: String(parsedV2Avatars.v2_creative || '').trim()
+    v2_creative: String(parsedV2Avatars.v2_creative || '').trim(),
+    v2_community: String(parsedV2Avatars.v2_community || '').trim()
   };
 
   return { boxes, stats, links, avatars, heroHud };
@@ -854,7 +876,8 @@ function resolveHomeJumpLink(rawLink = '') {
   const sectionMap = {
     'academics.html': '#section-academics',
     'sports.html': '#section-sports',
-    'creative.html': '#section-creative'
+    'creative.html': '#section-creative',
+    'community.html': '#section-community'
   };
   const mapped = sectionMap[link.toLowerCase()];
   if (mapped && document.querySelector(mapped)) {
@@ -1547,7 +1570,8 @@ async function uploadAvatarForSlot(slotKey, file) {
       v2_hero: 'v2/hero',
       v2_academics: 'v2/academics',
       v2_sports: 'v2/sports',
-      v2_creative: 'v2/creative'
+      v2_creative: 'v2/creative',
+      v2_community: 'v2/community'
     };
     const mediaUrl = await uploadImageToR2(file, folderMap[slotKey] || 'v2/avatars');
     const payload = buildProfilePayload({ v2_avatars: { [slotKey]: mediaUrl } });
